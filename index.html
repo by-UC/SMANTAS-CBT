@@ -3780,25 +3780,37 @@ async function ubahPasswordAdmin() {
 
 async function simpanPengaturanJp() {
     const val = parseInt(document.getElementById('settingMenitPerJp').value, 10);
+    const timerVal = parseInt(document.getElementById('settingDefaultTimerMenit').value, 10);
     if(isNaN(val) || val < 1) {
         alert("Masukkan durasi menit per JP yang valid (minimal 1 menit)!");
         return;
     }
-    showLoading("Menyimpan pengaturan JP ke Gist...");
+    if(isNaN(timerVal) || timerVal < 1) {
+        alert("Masukkan default timer ujian siswa yang valid (minimal 1 menit)!");
+        return;
+    }
+    showLoading("Menyimpan pengaturan JP & timer ke Gist...");
     pengaturanCbt.menitPerJp = val;
+    pengaturanCbt.defaultTimerMenit = timerVal;
     await saveCbtDatabaseToGist();
     updateLabelJp();
     hitungWaktuSelesaiOtomatis();
     hideLoading();
-    alert(`Pengaturan berhasil disimpan! 1 JP = ${val} Menit.`);
+    alert(`Pengaturan berhasil disimpan! 1 JP = ${val} Menit • Default Timer Siswa = ${timerVal} Menit.`);
 }
 
 function updateLabelJp() {
     const m = pengaturanCbt.menitPerJp || 40;
+    const t = getDefaultTimerMenit();
     const lbl = document.getElementById('labelJumlahJp');
     if(lbl) lbl.innerText = `JP (${m}m):`;
     const inp = document.getElementById('settingMenitPerJp');
     if(inp) inp.value = m;
+    const inpTimer = document.getElementById('settingDefaultTimerMenit');
+    if(inpTimer) inpTimer.value = t;
+    const editIndices = document.getElementById('editJadwalOrigIndices')?.value || "";
+    const formTimer = document.getElementById('timerMenit');
+    if(!editIndices && formTimer) formTimer.value = t;
 }
 
 function hitungWaktuSelesaiOtomatis() {
