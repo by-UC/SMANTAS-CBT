@@ -5510,7 +5510,7 @@ function initDropdowns() {
 
     if(jdMp) {
         jdMp.innerHTML = '<option value="">-- Pilih Mapel --</option>';
-        daftarMapel.forEach(m => jdMp.innerHTML += `<option value="${m}">${m}</option>`);
+        [...daftarMapel].reverse().forEach(m => jdMp.innerHTML += `<option value="${m}">${m}</option>`);    
     }
 
     if(selKelasSatuan) {
@@ -7085,6 +7085,26 @@ function renderTabelJadwal() {
             if (!grp.kelasList.includes(j.kelas)) grp.kelasList.push(j.kelas);
             grp.indices.push(idx);
         }
+    });
+
+    grouped.sort((a, b) => {
+        const startA = parseJadwalDateTimeMs(a.mulai);
+        const startB = parseJadwalDateTimeMs(b.mulai);
+        const valStartA = isNaN(startA) ? 0 : startA;
+        const valStartB = isNaN(startB) ? 0 : startB;
+        if (valStartB !== valStartA) {
+            return valStartB - valStartA;
+        }
+        const endA = parseJadwalDateTimeMs(a.selesai);
+        const endB = parseJadwalDateTimeMs(b.selesai);
+        const valEndA = isNaN(endA) ? 0 : endA;
+        const valEndB = isNaN(endB) ? 0 : endB;
+        if (valEndB !== valEndA) {
+            return valEndB - valEndA;
+        }
+        const maxIdxA = Math.max(...a.indices);
+        const maxIdxB = Math.max(...b.indices);
+        return maxIdxB - maxIdxA;
     });
 
     const formatWaktuCompact = (dtStr) => {
