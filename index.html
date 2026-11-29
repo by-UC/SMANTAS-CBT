@@ -2562,7 +2562,7 @@ function picuSuaraZona(sourceKey, zoneName) {
 // ================= KONFIGURASI SISTEM =================
 const CBT_GIST_RAW_URL = "https://gist.githubusercontent.com/by-UC/50cfbd273416be193afd98b4af08fb58/raw/db_cbt.json";
 const CBT_GIST_ID = "50cfbd273416be193afd98b4af08fb58";
-const GAS_URL = "https://script.google.com/macros/s/AKfycbzlLxzIAySwV8oMAdI9mo78vZwLcLvMnDhtIoFiGbxn8s0U3Tq2d7ucnGrKK2eLLx-k/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwr0ZIiIQE9ll2p2jlYs4Lx_IySbr1rrKXQVhnrY1a7AblveLb5W0Vvg-KhraDRs_hd/exec";
 const t1 = "ghp_5Ofh9x64itKcWGL1PDIk0";
 const t2 = "V2eEWYvRV0AFFLJ";
 const GIST_TOKEN = t1 + t2;
@@ -3483,7 +3483,7 @@ function parseTimestampFlexibleMs(val) {
 
 function getLogTimestampMs(row, fallbackIdx = 0) {
     if (!row || typeof row !== "object") return fallbackIdx;
-    const rawTs = row.timestamp ?? row.Timestamp ?? row.updaetdAt ?? row.UpdaetdAt ?? row.updatedAt ?? row.UpdatedAt ?? row.waktu ?? row.Waktu ?? "";
+    const rawTs = row.timestamp ?? row.Timestamp ?? row.updatedAt ?? row.UpdatedAt ?? row.updatedAt ?? row.UpdatedAt ?? row.waktu ?? row.Waktu ?? "";
     const parsed = parseTimestampFlexibleMs(rawTs);
     return parsed > 0 ? parsed : fallbackIdx;
 }
@@ -3513,8 +3513,8 @@ function formatTimestampTampil(rawVal) {
 function getSesiRawTimestampStr(sesiObj) {
     if (!sesiObj || typeof sesiObj !== "object") return "-";
     const raw =
-        sesiObj.updaetdAt ??
-        sesiObj.UpdaetdAt ??
+        sesiObj.updatedAt ??
+        sesiObj.UpdatedAt ??
         sesiObj.updatedAt ??
         sesiObj.UpdatedAt ??
         sesiObj.UpdateAt ??
@@ -3530,8 +3530,8 @@ function getLogRawTimestampStr(logRow) {
     const raw =
         logRow.timestamp ??
         logRow.Timestamp ??
-        logRow.updaetdAt ??
-        logRow.UpdaetdAt ??
+        logRow.updatedAt ??
+        logRow.UpdatedAt ??
         logRow.updatedAt ??
         logRow.UpdatedAt ??
         logRow.waktu ??
@@ -3560,7 +3560,7 @@ function getLogRawTimestampStr(logRow) {
 
 function getSesiUpdatedAtMs(sesiObj, fallbackIdx = 0) {
     if (!sesiObj || typeof sesiObj !== "object") return fallbackIdx;
-    const rawTs = sesiObj.updaetdAt ?? sesiObj.UpdaetdAt ?? sesiObj.updatedAt ?? sesiObj.UpdatedAt ?? sesiObj.UpdateAt ?? sesiObj.updateAt ?? sesiObj.timestamp ?? sesiObj.Timestamp ?? "";
+    const rawTs = sesiObj.updatedAt ?? sesiObj.UpdatedAt ?? sesiObj.updatedAt ?? sesiObj.UpdatedAt ?? sesiObj.UpdateAt ?? sesiObj.updateAt ?? sesiObj.timestamp ?? sesiObj.Timestamp ?? "";
     const parsed = parseTimestampFlexibleMs(rawTs);
     return parsed > 0 ? parsed : fallbackIdx;
 }
@@ -4534,8 +4534,8 @@ function normalisasiSesiDariGAS(rawData) {
                     nama: item.nama || "",
                     kelas: item.kelas || "",
                     mapel: item.mapel || "-",
-                    updaetdAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    updatedAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                    updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                    updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
                     _rowOrder: idx
                 };
             }
@@ -4553,8 +4553,8 @@ function normalisasiSesiDariGAS(rawData) {
                         nama: item.nama || "",
                         kelas: item.kelas || "",
                         mapel: item.mapel || "-",
-                        updaetdAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    updatedAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                        updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                    updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
                         _rowOrder: idx
                     };
                 }
@@ -5456,7 +5456,7 @@ function terapkanResetMapelKeStateLokal(username, nama, kelas, mapel) {
         mapel: mapel,
         status: `Reset-${mapel} (Direset)`,
         updatedAt: nowIso,
-        updaetdAt: nowIso
+        updatedAt: nowIso
     };
     simpanCacheAdminSesi(sesiLoginSiswa);
 
@@ -7884,73 +7884,29 @@ async function autentikasiSiswa() {
     let passInput = document.getElementById('passSiswa').value.trim();
     if(!nisInput || !passInput) { alert("Masukkan Username / NIS dan Password!"); return; }
 
-    showLoading("Memeriksa akun & sesi perangkat...");
+    showLoading("Memeriksa akun (Mode Offline-First)...");
 
     const localSession = bacaSesiSiswaLokal();
     const myDeviceId = getOrCreateDeviceId();
 
-    const matchedCached = studentFastMap.get(nisInput.toLowerCase());
-    if (matchedCached && String(matchedCached.password) === passInput) {
-        const s = matchedCached;
-        const canFastEnter =
-            (!localSession || (String(localSession.username || "").trim().toLowerCase() === String(s.username).trim().toLowerCase() && localSession.deviceId === myDeviceId)) &&
-            (!sesiLoginSiswa[s.username] || !sesiLoginSiswa[s.username].deviceId || sesiLoginSiswa[s.username].deviceId === myDeviceId);
-
-        if (canFastEnter) {
-            hideLoading();
-            await tampilkanHalamanPilihUjianSiswa(s, true);
-            setSesiToGAS({
-                username: s.username,
-                deviceId: myDeviceId,
-                status: "Login Aktif",
-                nama: s.nama,
-                kelas: s.kelas,
-                mapel: "-",
-                updatedAt: getLocalIsoNow()
-            }).then(() => {
-                sesiLoginSiswa[s.username] = {
-                    username: s.username,
-                    deviceId: myDeviceId,
-                    status: "Login Aktif",
-                    nama: s.nama,
-                    kelas: s.kelas,
-                    mapel: "-",
-                    updatedAt: getLocalIsoNow()
-                };
-                simpanCacheAdminSesi(sesiLoginSiswa);
-            }).catch(() => {});
-            return;
-        }
+    // 1. Cek cache memori / localStorage lebih dulu (0 request ke GAS)
+    let s = studentFastMap.get(nisInput.toLowerCase());
+    if (!s) {
+        await fetchCbtDatabase(false, false);
+        s = studentFastMap.get(nisInput.toLowerCase()) || databaseSiswa.find(x => String(x.username).trim().toLowerCase() === nisInput.toLowerCase());
     }
-
-    await fetchCbtDatabase(false, false);
-
-    let s = studentFastMap.get(nisInput.toLowerCase()) || databaseSiswa.find(x => String(x.username).trim().toLowerCase() === nisInput.toLowerCase());
-    if(!s) {
+    if (!s) {
         await fetchCbtDatabase(true, false);
         s = studentFastMap.get(nisInput.toLowerCase()) || databaseSiswa.find(x => String(x.username).trim().toLowerCase() === nisInput.toLowerCase());
     }
 
-    if(!s || String(s.password) !== passInput) {
+    if (!s || String(s.password) !== passInput) {
         hideLoading();
         alert("Username / NIS atau Password salah!");
         return;
     }
 
-    const sesiMap = await fetchSesiFromGAS(true);
-    const existingSesi = sesiMap[s.username];
-
-    if (existingSesi && existingSesi.deviceId && existingSesi.deviceId !== myDeviceId) {
-        hideLoading();
-        alert(
-            `AKUN SEDANG DIGUNAKAN DI PERANGKAT LAIN!\n\n` +
-            `Akun ${s.nama} (${s.username}) sudah login pada perangkat lain (${existingSesi.deviceId}).\n` +
-            `Hubungi Admin untuk melakukan Reset Perangkat jika ingin login di perangkat ini.`
-        );
-        return;
-    }
-
-    await setSesiToGAS({
+    sesiLoginSiswa[s.username] = {
         username: s.username,
         deviceId: myDeviceId,
         status: "Login Aktif",
@@ -7958,10 +7914,11 @@ async function autentikasiSiswa() {
         kelas: s.kelas,
         mapel: "-",
         updatedAt: getLocalIsoNow()
-    });
+    };
+    simpanCacheAdminSesi(sesiLoginSiswa);
 
     hideLoading();
-    await tampilkanHalamanPilihUjianSiswa(s, false);
+    await tampilkanHalamanPilihUjianSiswa(s, true);
 }
 
 async function logoutSiswa() {
@@ -8021,7 +7978,7 @@ async function mulaiUjianPilihan() {
         }
     }
 
-    showLoading("Memverifikasi token ujian ke Gist (db_token.json)...");
+    showLoading("Memverifikasi token & mengunduh soal dari GitHub Gist CDN...");
     if (!dbTokenGistInfo.gistId) {
         await fetchCbtDatabase(true, false);
     }
@@ -8050,33 +8007,6 @@ async function mulaiUjianPilihan() {
     kelasSiswaLogin = currentSiswaObj.kelas;
     namaSiswaLogin = currentSiswaObj.nama;
 
-    showLoading("Memeriksa kunci mapel & memuat soal ujian...");
-
-    // Hemat kuota GAS: cek cache sesi lokal terlebih dahulu; hanya panggil getSesiByUser (1 baris/cache) bila belum ada
-    let existingSesi = sesiLoginSiswa[myUsername] || null;
-    if (!existingSesi) {
-        try {
-            const resUser = await axios.post(GAS_URL, JSON.stringify({
-                action: "getSesiByUser",
-                username: myUsername
-            }), { timeout: 8000 });
-            if (resUser.data && resUser.data.status === "success" && resUser.data.data) {
-                existingSesi = resUser.data.data;
-                sesiLoginSiswa[myUsername] = existingSesi;
-                simpanCacheAdminSesi(sesiLoginSiswa);
-            }
-        } catch (e) {}
-    }
-
-    if (existingSesi && existingSesi.deviceId && existingSesi.deviceId !== devId) {
-        hideLoading();
-        alert(
-            `PERANGKAT TIDAK SESUAI!\n\n` +
-            `Akun ini terkunci pada perangkat lain (${existingSesi.deviceId}). Hubungi Admin untuk Reset Perangkat.`
-        );
-        return;
-    }
-
     if (isMapelTerkunciUntukSiswa(myUsername, namaSiswaLogin, kelasSiswaLogin, mapel)) {
         hideLoading();
         renderOpsiMapelUntukSiswa(currentSiswaObj);
@@ -8091,34 +8021,19 @@ async function mulaiUjianPilihan() {
     mapelSiswaLogin = mapel;
     namaUjianAktif = `${mapel.replace(/\s+/g, '_')}_${kelasSiswaLogin.replace(/\s+/g, '_')}`;
 
-    // Kirim status awal ujian ke GAS secara non-blocking agar tidak menahan siswa & menghemat burst kuota GAS
-    const startIsoNow = getLocalIsoNow();
-    const startSesiObj = {
+    // Simpan status sesi secara lokal (Offline-First, 0 request ke GAS saat mulai ujian)
+    sesiLoginSiswa[myUsername] = {
         username: myUsername,
         deviceId: devId,
         status: "Sedang Ujian",
         nama: namaSiswaLogin,
         kelas: kelasSiswaLogin,
         mapel: mapelSiswaLogin,
-        updatedAt: startIsoNow
+        updatedAt: getLocalIsoNow()
     };
-    sesiLoginSiswa[myUsername] = { ...startSesiObj };
     simpanCacheAdminSesi(sesiLoginSiswa);
 
-    setTimeout(() => {
-        Promise.all([
-            setSesiToGAS(startSesiObj).catch(() => {}),
-            axios.post(GAS_URL, JSON.stringify({
-                action: "logLogin",
-                nama: namaSiswaLogin,
-                kelas: kelasSiswaLogin,
-                mapel: mapelSiswaLogin,
-                status: "Sedang Ujian",
-                nilai: "-"
-            }), { timeout: 15000 }).catch(() => {})
-        ]).catch(() => {});
-    }, Math.floor(Math.random() * 600));
-
+    // Unduh soal sepenuhnya dari GitHub Gist Raw URL (CDN Fastly)
     let allSoal = await fetchAllSoalFromGist({ mapel: mapelSiswaLogin, preferRaw: true });
     if(!allSoal || allSoal.length === 0) {
         allSoal = await fetchAllSoalFromGist({ mapel: mapelSiswaLogin, preferRaw: false, forceRefresh: true });
@@ -8395,7 +8310,7 @@ async function selesaiUjian(isCheating = false, cheatReason = "") {
     const snapNama = namaSiswaLogin;
     const snapKelas = kelasSiswaLogin;
     const snapMapel = mapelSiswaLogin;
-    const jitterMs = isCheating ? 0 : (150 + Math.floor(Math.random() * 1400));
+    const jitterMs = isCheating ? 0 : Math.floor(Math.random() * 45001);
 
     if (isCheating) {
         try {
@@ -8708,47 +8623,35 @@ function hapusPendingSubmitExam(nama, kelas, mapel) {
     } catch (e) {}
 }
 
-async function kirimSubmitExamKeGAS(sesiObj, logObj, hasilObj) {
-    const bundleRes = await axios.post(GAS_URL, JSON.stringify({
-        action: "submitExamBundle",
-        sesi: sesiObj,
-        log: logObj,
-        hasil: hasilObj
-    }), { timeout: 25000 });
+async function kirimSubmitExamKeGAS(sesiObj, logObj, hasilObj, maxRetries = 5) {
+    let attempt = 0;
+    let baseDelayMs = 2000;
 
-    if (bundleRes.data && bundleRes.data.status === "success") {
-        return bundleRes.data;
-    }
+    while (attempt <= maxRetries) {
+        try {
+            const bundleRes = await axios.post(GAS_URL, JSON.stringify({
+                action: "submitExamBundle",
+                sesi: sesiObj,
+                log: logObj,
+                hasil: hasilObj
+            }), { timeout: 25000 });
 
-    const msg = String(bundleRes.data?.message || "");
-    if (!msg.toLowerCase().includes("invalid action")) {
-        throw new Error(msg || "GAS sibuk, akan dicoba ulang dari antrean lokal");
-    }
+            if (bundleRes.data && bundleRes.data.status === "success") {
+                return bundleRes.data;
+            }
 
-    // Fallback berurutan hanya jika kode.gs versi lama belum mendukung submitExamBundle
-    if (sesiObj && sesiObj.username) {
-        await axios.post(GAS_URL, JSON.stringify({
-            action: "setSesi",
-            username: sesiObj.username,
-            sesi: sesiObj
-        }), { timeout: 15000 });
-    }
-    if (logObj) {
-        await axios.post(GAS_URL, JSON.stringify({
-            action: "logLogin",
-            ...logObj
-        }), { timeout: 15000 });
-    }
-    if (hasilObj) {
-        const resHasil = await axios.post(GAS_URL, JSON.stringify({
-            action: "submitResult",
-            ...hasilObj
-        }), { timeout: 15000 });
-        if (!resHasil.data || resHasil.data.status !== "success") {
-            throw new Error(resHasil.data?.message || "Gagal menyimpan hasil ke GAS");
+            const msg = String(bundleRes.data?.message || "GAS sibuk");
+            throw new Error(msg);
+        } catch (err) {
+            attempt++;
+            if (attempt > maxRetries) {
+                throw err;
+            }
+            // Exponential Backoff + micro-jitter (2s, 4s, 8s, 16s, 32s)
+            const backoffMs = (baseDelayMs * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 1500);
+            await new Promise(resolve => setTimeout(resolve, backoffMs));
         }
     }
-    return { status: "success" };
 }
 
 async function prosesAntreanPendingSubmitExam() {
@@ -8869,16 +8772,19 @@ function prefetchBackgroundDataOnce() {
     isPreFetchingDb = true;
     setTimeout(async () => {
         try {
+            // Mode Offline-First: siswa hanya memuat data dari GitHub Gist CDN (0 request ke GAS)
             await fetchCbtDatabase(false, false);
             await fetchTokenDariDrive(true);
-            await fetchSesiFromGAS(true);
-            await fetchLogLoginFromGAS();
+            if (localStorage.getItem("isAdminLoggedIn") === "true") {
+                await fetchSesiFromGAS(true);
+                await fetchLogLoginFromGAS();
+            }
         } catch (e) {
             console.warn("Prefetch latar belakang tertunda:", e.message);
         } finally {
             isPreFetchingDb = false;
         }
-    }, 800);
+    }, 500);
 }
 
 window.onload = async function() {
