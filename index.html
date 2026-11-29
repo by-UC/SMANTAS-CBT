@@ -5694,31 +5694,51 @@ async function tambahMapel() {
 
 async function hapusMapel(index) {
     const namaMapelHapus = daftarMapel[index];
-    if(!confirm(`Yakin ingin menghapus mapel "${namaMapelHapus}" beserta Gist bank soalnya?`)) return;
-    showLoading("Menghapus mapel & Gist terkait...");
-    const gistInfo = namaMapelHapus ? getTargetGistInfoForMapel(namaMapelHapus) : null;
-    if (gistInfo && gistInfo.gistId && gistInfo.gistId !== CBT_GIST_ID && gistInfo.gistId !== dbTokenGistInfo.gistId) {
-        try {
-            await axios.delete(`https://api.github.com/gists/${gistInfo.gistId}`, {
-                headers: { "Authorization": `token ${GIST_TOKEN}` }
-            });
-        } catch (e) {
-            console.warn("Gagal menghapus Gist mapel di GitHub:", e.message);
+    if (!namaMapelHapus) return;
+    if (!confirm(`Yakin ingin menghapus mapel "${namaMapelHapus}" beserta Gist bank soalnya?`)) return;
+
+    showLoading(`Menghapus mapel "${namaMapelHapus}" & Gist-nya...`);
+    try {
+        const githubHeaders = { headers: { "Authorization": `token ${GIST_TOKEN}` } };
+        let gistInfo = getTargetGistInfoForMapel(namaMapelHapus);
+
+        if (!gistInfo || !gistInfo.gistId) {
+            const expectedFile = buatSlugFileMapel(namaMapelHapus);
+            try {
+                const listRes = await axios.get(`https://api.github.com/gists?per_page=100&t=${Date.now()}`, githubHeaders);
+                const gists = Array.isArray(listRes.data) ? listRes.data : [];
+                const found = gists.find(g => g.files && g.files[expectedFile]);
+                if (found) {
+                    gistInfo = {
+                        gistId: found.id,
+                        fileName: expectedFile
+                    };
+                }
+            } catch (e) {
+                console.warn("Gagal mencari Gist mapel saat hapus:", e.message);
+            }
         }
-    }
-    daftarMapel.splice(index, 1);
-    if (namaMapelHapus) {
-        delete mapelGistRegistry[namaMapelHapus];
+
+        if (gistInfo && gistInfo.gistId) {
+            await axios.delete(`https://api.github.com/gists/${gistInfo.gistId}`, githubHeaders);
+        }
+
+        daftarMapel.splice(index, 1);
         Object.keys(mapelGistRegistry).forEach(k => {
-            if (normStr(k) === normStr(namaMapelHapus)) {
+            if (k === namaMapelHapus || normStr(k) === normStr(namaMapelHapus)) {
                 delete mapelGistRegistry[k];
             }
         });
+
+        await saveCbtDatabaseToGist();
+        bersihkanCacheSoal();
+        initDropdowns();
+        hideLoading();
+        alert(`Mapel "${namaMapelHapus}" dan Gist bank soalnya berhasil dihapus!`);
+    } catch (e) {
+        hideLoading();
+        alert("Gagal menghapus Gist mapel: " + (e.response?.data?.message || e.message));
     }
-    bersihkanCacheSoal();
-    await saveCbtDatabaseToGist();
-    initDropdowns();
-    hideLoading();
 }
 
 async function simpanSiswaSatuan() {
