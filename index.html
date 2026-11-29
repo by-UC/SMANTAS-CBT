@@ -3483,7 +3483,7 @@ function parseTimestampFlexibleMs(val) {
 
 function getLogTimestampMs(row, fallbackIdx = 0) {
     if (!row || typeof row !== "object") return fallbackIdx;
-    const rawTs = row.timestamp ?? row.Timestamp ?? row.updatedAt ?? row.UpdatedAt ?? row.updatedAt ?? row.UpdatedAt ?? row.waktu ?? row.Waktu ?? "";
+    const rawTs = row.timestamp ?? row.Timestamp ?? row.updaetdAt ?? row.UpdaetdAt ?? row.updatedAt ?? row.UpdatedAt ?? row.waktu ?? row.Waktu ?? "";
     const parsed = parseTimestampFlexibleMs(rawTs);
     return parsed > 0 ? parsed : fallbackIdx;
 }
@@ -3513,8 +3513,8 @@ function formatTimestampTampil(rawVal) {
 function getSesiRawTimestampStr(sesiObj) {
     if (!sesiObj || typeof sesiObj !== "object") return "-";
     const raw =
-        sesiObj.updatedAt ??
-        sesiObj.UpdatedAt ??
+        sesiObj.updaetdAt ??
+        sesiObj.UpdaetdAt ??
         sesiObj.updatedAt ??
         sesiObj.UpdatedAt ??
         sesiObj.UpdateAt ??
@@ -3530,8 +3530,8 @@ function getLogRawTimestampStr(logRow) {
     const raw =
         logRow.timestamp ??
         logRow.Timestamp ??
-        logRow.updatedAt ??
-        logRow.UpdatedAt ??
+        logRow.updaetdAt ??
+        logRow.UpdaetdAt ??
         logRow.updatedAt ??
         logRow.UpdatedAt ??
         logRow.waktu ??
@@ -3560,7 +3560,7 @@ function getLogRawTimestampStr(logRow) {
 
 function getSesiUpdatedAtMs(sesiObj, fallbackIdx = 0) {
     if (!sesiObj || typeof sesiObj !== "object") return fallbackIdx;
-    const rawTs = sesiObj.updatedAt ?? sesiObj.UpdatedAt ?? sesiObj.updatedAt ?? sesiObj.UpdatedAt ?? sesiObj.UpdateAt ?? sesiObj.updateAt ?? sesiObj.timestamp ?? sesiObj.Timestamp ?? "";
+    const rawTs = sesiObj.updaetdAt ?? sesiObj.UpdaetdAt ?? sesiObj.updatedAt ?? sesiObj.UpdatedAt ?? sesiObj.UpdateAt ?? sesiObj.updateAt ?? sesiObj.timestamp ?? sesiObj.Timestamp ?? "";
     const parsed = parseTimestampFlexibleMs(rawTs);
     return parsed > 0 ? parsed : fallbackIdx;
 }
@@ -4534,8 +4534,8 @@ function normalisasiSesiDariGAS(rawData) {
                     nama: item.nama || "",
                     kelas: item.kelas || "",
                     mapel: item.mapel || "-",
-                    updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                    updaetdAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                    updatedAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
                     _rowOrder: idx
                 };
             }
@@ -4553,8 +4553,8 @@ function normalisasiSesiDariGAS(rawData) {
                         nama: item.nama || "",
                         kelas: item.kelas || "",
                         mapel: item.mapel || "-",
-                        updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    updatedAt: item.updatedAt || item.UpdatedAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                        updaetdAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
+                    updatedAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
                         _rowOrder: idx
                     };
                 }
@@ -5456,7 +5456,7 @@ function terapkanResetMapelKeStateLokal(username, nama, kelas, mapel) {
         mapel: mapel,
         status: `Reset-${mapel} (Direset)`,
         updatedAt: nowIso,
-        updatedAt: nowIso
+        updaetdAt: nowIso
     };
     simpanCacheAdminSesi(sesiLoginSiswa);
 
@@ -6616,6 +6616,10 @@ function bacaFileSoalOtomatis(event) {
                     return out.trim();
                 }
 
+                function stripHtmlTagsClean(h) {
+                    return String(h || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
+                }
+
                 function tableToHtml(tblEl) {
                     let rowsHtml = "";
                     Array.from(tblEl.childNodes).forEach(child => {
@@ -6662,6 +6666,109 @@ function bacaFileSoalOtomatis(event) {
                     return rowsHtml ? `<table><tbody>${rowsHtml}</tbody></table>` : "";
                 }
 
+                // Deteksi apakah tabel adalah Template Form Import Soal (F-Soal: kolom No | Jenis | Isi | Jawaban)
+                function tryExtractFormSoalTable(tblEl) {
+                    const trNodes = Array.from(tblEl.childNodes).filter(n => n.nodeType === 1 && (n.localName || n.nodeName.replace(/^.*:/, "")) === "tr");
+                    if (trNodes.length < 2) return null;
+
+                    const parsedRows = trNodes.map(tr => {
+                        const tcNodes = Array.from(tr.childNodes).filter(n => n.nodeType === 1 && (n.localName || n.nodeName.replace(/^.*:/, "")) === "tc");
+                        return tcNodes.map(tc => {
+                            let cellContent = "";
+                            Array.from(tc.childNodes).forEach(tcChild => {
+                                if (tcChild.nodeType !== 1) return;
+                                const tccLocal = tcChild.localName || tcChild.nodeName.replace(/^.*:/, "");
+                                if (tccLocal === "p") {
+                                    const pH = paragraphToHtml(tcChild);
+                                    if (pH) cellContent += (cellContent ? "<br>" : "") + pH;
+                                } else if (tccLocal === "tbl") {
+                                    cellContent += tableToHtml(tcChild);
+                                }
+                            });
+                            return cellContent.trim();
+                        });
+                    });
+
+                    // Cek apakah ada baris dengan kolom Jenis = SOAL atau JAWABAN
+                    let headerJenisIdx = -1;
+                    let headerIsiIdx = -1;
+                    let headerJawabanIdx = -1;
+
+                    for (let r = 0; r < Math.min(5, parsedRows.length); r++) {
+                        const rowPlain = parsedRows[r].map(c => stripHtmlTagsClean(c).toLowerCase());
+                        const jIdx = rowPlain.findIndex(txt => txt === "jenis");
+                        const iIdx = rowPlain.findIndex(txt => txt === "isi" || txt === "pertanyaan" || txt === "soal / pilihan");
+                        const aIdx = rowPlain.findIndex(txt => txt === "jawaban" || txt === "kunci");
+                        if (jIdx !== -1 && iIdx !== -1) {
+                            headerJenisIdx = jIdx;
+                            headerIsiIdx = iIdx;
+                            headerJawabanIdx = aIdx !== -1 ? aIdx : (iIdx + 1);
+                            break;
+                        }
+                    }
+
+                    // Fallback deteksi otomatis berdasarkan nilai sel "SOAL" / "JAWABAN"
+                    if (headerJenisIdx === -1) {
+                        for (let r = 0; r < parsedRows.length; r++) {
+                            const rowPlain = parsedRows[r].map(c => stripHtmlTagsClean(c).toUpperCase());
+                            const foundSoalCol = rowPlain.findIndex(txt => txt === "SOAL" || txt === "JAWABAN");
+                            if (foundSoalCol !== -1 && parsedRows[r].length >= foundSoalCol + 2) {
+                                headerJenisIdx = foundSoalCol;
+                                headerIsiIdx = foundSoalCol + 1;
+                                headerJawabanIdx = foundSoalCol + 2;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (headerJenisIdx === -1) return null;
+
+                    const outLines = [];
+                    const optionLetters = ["A", "B", "C", "D", "E"];
+                    let optCounter = 0;
+                    let correctLetter = "A";
+                    let hasActiveSoal = false;
+
+                    const flushPendingJawaban = () => {
+                        if (hasActiveSoal && optCounter > 0) {
+                            outLines.push(`JAWABAN ${correctLetter}`);
+                        }
+                    };
+
+                    for (let r = 0; r < parsedRows.length; r++) {
+                        const cells = parsedRows[r];
+                        if (!cells || cells.length <= headerIsiIdx) continue;
+
+                        const jenisRaw = stripHtmlTagsClean(cells[headerJenisIdx]).toUpperCase();
+                        const isiHtml = (cells[headerIsiIdx] || "").trim();
+                        const jawabanRaw = (cells[headerJawabanIdx] !== undefined ? stripHtmlTagsClean(cells[headerJawabanIdx]) : "").trim();
+
+                        if (jenisRaw === "JENIS" || jenisRaw === "NO") continue;
+
+                        if (jenisRaw === "SOAL") {
+                            flushPendingJawaban();
+                            hasActiveSoal = true;
+                            optCounter = 0;
+                            correctLetter = "A";
+                            if (isiHtml) {
+                                outLines.push(`SOAL ${isiHtml}`);
+                            }
+                        } else if (jenisRaw === "JAWABAN" && hasActiveSoal) {
+                            const letter = optionLetters[optCounter] || String.fromCharCode(65 + optCounter);
+                            if (optCounter < 5) {
+                                outLines.push(`${letter}. ${isiHtml}`);
+                                if (jawabanRaw === "1" || jawabanRaw.toUpperCase() === "BENAR" || jawabanRaw.toUpperCase() === "TRUE") {
+                                    correctLetter = letter;
+                                }
+                                optCounter++;
+                            }
+                        }
+                    }
+                    flushPendingJawaban();
+
+                    return outLines.length > 0 ? outLines : null;
+                }
+
                 const bodyEl = Array.from(xmlDoc.getElementsByTagName("*")).find(el => (el.localName || el.nodeName.replace(/^.*:/, "")) === "body");
                 const blocks = [];
                 if (bodyEl) {
@@ -6672,8 +6779,13 @@ function bacaFileSoalOtomatis(event) {
                             const h = paragraphToHtml(node);
                             if (h) blocks.push(h);
                         } else if (local === "tbl") {
-                            const tHtml = tableToHtml(node);
-                            if (tHtml) blocks.push(tHtml);
+                            const fSoalLines = tryExtractFormSoalTable(node);
+                            if (fSoalLines && fSoalLines.length > 0) {
+                                fSoalLines.forEach(line => blocks.push(line));
+                            } else {
+                                const tHtml = tableToHtml(node);
+                                if (tHtml) blocks.push(tHtml);
+                            }
                         } else if (local === "sdt") {
                             const sdtContent = Array.from(node.childNodes).find(sc => (sc.localName || sc.nodeName.replace(/^.*:/, "")) === "sdtContent");
                             if (sdtContent) {
@@ -6684,8 +6796,13 @@ function bacaFileSoalOtomatis(event) {
                                         const h = paragraphToHtml(scc);
                                         if (h) blocks.push(h);
                                     } else if (sccLocal === "tbl") {
-                                        const tHtml = tableToHtml(scc);
-                                        if (tHtml) blocks.push(tHtml);
+                                        const fSoalLines = tryExtractFormSoalTable(scc);
+                                        if (fSoalLines && fSoalLines.length > 0) {
+                                            fSoalLines.forEach(line => blocks.push(line));
+                                        } else {
+                                            const tHtml = tableToHtml(scc);
+                                            if (tHtml) blocks.push(tHtml);
+                                        }
                                     }
                                 });
                             }
@@ -6724,7 +6841,7 @@ function bacaFileSoalOtomatis(event) {
 
                 document.getElementById('soalBatchText').value = mergedLines.join("\n");
                 hideLoading();
-                alert("Berhasil mengekstrak soal (termasuk tabel, rumus pecahan/pangkat/akar & gambar terkompres < 50 KB) dari file Word (.docx)!");
+                alert("Berhasil mengekstrak soal (termasuk format F-Soal, tabel, rumus pecahan/pangkat/akar & gambar terkompres < 50 KB) dari file Word (.docx)!");
             } catch(err) {
                 hideLoading();
                 alert("Gagal membaca file Word (.docx): " + err.message);
