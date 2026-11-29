@@ -5694,12 +5694,28 @@ async function tambahMapel() {
 
 async function hapusMapel(index) {
     const namaMapelHapus = daftarMapel[index];
-    if(!confirm(`Yakin ingin menghapus mapel "${namaMapelHapus}"?`)) return;
-    showLoading("Menghapus mapel...");
-    daftarMapel.splice(index, 1);
-    if (namaMapelHapus && mapelGistRegistry[namaMapelHapus]) {
-        delete mapelGistRegistry[namaMapelHapus];
+    if(!confirm(`Yakin ingin menghapus mapel "${namaMapelHapus}" beserta Gist bank soalnya?`)) return;
+    showLoading("Menghapus mapel & Gist terkait...");
+    const gistInfo = namaMapelHapus ? getTargetGistInfoForMapel(namaMapelHapus) : null;
+    if (gistInfo && gistInfo.gistId && gistInfo.gistId !== CBT_GIST_ID && gistInfo.gistId !== dbTokenGistInfo.gistId) {
+        try {
+            await axios.delete(`https://api.github.com/gists/${gistInfo.gistId}`, {
+                headers: { "Authorization": `token ${GIST_TOKEN}` }
+            });
+        } catch (e) {
+            console.warn("Gagal menghapus Gist mapel di GitHub:", e.message);
+        }
     }
+    daftarMapel.splice(index, 1);
+    if (namaMapelHapus) {
+        delete mapelGistRegistry[namaMapelHapus];
+        Object.keys(mapelGistRegistry).forEach(k => {
+            if (normStr(k) === normStr(namaMapelHapus)) {
+                delete mapelGistRegistry[k];
+            }
+        });
+    }
+    bersihkanCacheSoal();
     await saveCbtDatabaseToGist();
     initDropdowns();
     hideLoading();
