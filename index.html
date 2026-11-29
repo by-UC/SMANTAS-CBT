@@ -6286,65 +6286,139 @@ async function parseDocxFSoalFormat(arrayBuffer) {
         return dataUrl;
     }
 
-    // Konversi node OMML (<m:oMath> / <m:f> / <m:sup> / <m:sub> / <m:rad>) ke HTML sederhana
+    // Konversi node OMML (<m:oMath> / <m:f> / <m:sSup> / <m:sSub> / <m:sSubSup> / <m:rad>) ke HTML
     function convertOmmlNodeToHtml(omathNode) {
-        const getTextFromDescendants = (node) => {
-            let out = "";
-            node.childNodes.forEach(ch => {
-                if (ch.nodeType === 3) {
-                    out += ch.nodeValue || "";
-                } else if (ch.nodeType === 1) {
-                    const ln = ch.localName;
-                    if (ln === "t") {
-                        out += ch.textContent || "";
-                    } else if (ln === "f") {
-                        const numNode = [...ch.childNodes].find(n => n.localName === "num");
-                        const denNode = [...ch.childNodes].find(n => n.localName === "den");
-                        const numHtml = numNode ? convertOmmlChildren(numNode) : "";
-                        const denHtml = denNode ? convertOmmlChildren(denNode) : "";
-                        out += `<span class="math-frac"><span>${numHtml}</span><span>${denHtml}</span></span>`;
-                    } else if (ln === "sup") {
-                        const eNode = [...ch.childNodes].find(n => n.localName === "e");
-                        const supNode = [...ch.childNodes].find(n => n.localName === "sup");
-                        out += `${eNode ? convertOmmlChildren(eNode) : ""}<sup>${supNode ? convertOmmlChildren(supNode) : ""}</sup>`;
-                    } else if (ln === "sub") {
-                        const eNode = [...ch.childNodes].find(n => n.localName === "e");
-                        const subNode = [...ch.childNodes].find(n => n.localName === "sub");
-                        out += `${eNode ? convertOmmlChildren(eNode) : ""}<sub>${subNode ? convertOmmlChildren(subNode) : ""}</sub>`;
-                    } else if (ln === "sSubSup") {
-                        const eNode = [...ch.childNodes].find(n => n.localName === "e");
-                        const subNode = [...ch.childNodes].find(n => n.localName === "sub");
-                        const supNode = [...ch.childNodes].find(n => n.localName === "sup");
-                        out += `${eNode ? convertOmmlChildren(eNode) : ""}<sub>${subNode ? convertOmmlChildren(subNode) : ""}</sub><sup>${supNode ? convertOmmlChildren(supNode) : ""}</sup>`;
-                    } else if (ln === "rad") {
-                        const degNode = [...ch.childNodes].find(n => n.localName === "deg");
-                        const eNode = [...ch.childNodes].find(n => n.localName === "e");
-                        const degTxt = degNode ? getTextFromDescendants(degNode).trim() : "";
-                        const bodyHtml = eNode ? convertOmmlChildren(eNode) : "";
-                        out += degTxt ? `<sup>${degTxt}</sup>√(${bodyHtml})` : `√(${bodyHtml})`;
-                    } else {
-                        out += convertOmmlChildren(ch);
-                    }
+        const findDirectChild = (parent, localName) => {
+            if (!parent || !parent.childNodes) return null;
+            for (let i = 0; i < parent.childNodes.length; i++) {
+                const ch = parent.childNodes[i];
+                if (ch.nodeType === 1 && ch.localName === localName) {
+                    return ch;
                 }
-            });
-            return out;
+            }
+            return null;
+        };
+
+        const escapeMathText = (str) => {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        };
+
+        const convertOmmlElement = (el) => {
+            if (!el) return "";
+            if (el.nodeType === 3) {
+                return escapeMathText(el.nodeValue || "");
+            }
+            if (el.nodeType !== 1) return "";
+
+            const ln = el.localName;
+
+            // Abaikan properti metadata OMML
+            if (
+                ln === "fPr" || ln === "sSupPr" || ln === "sSubPr" ||
+                ln === "sSubSupPr" || ln === "radPr" || ln === "rPr" ||
+                ln === "oMathParaPr" || ln === "dPr" || ln === "naryPr" ||
+                ln === "funcPr" || ln === "accPr" || ln === "barPr" ||
+                ln === "ctrlPr"
+            ) {
+                return "";
+            }
+
+            if (ln === "t") {
+                return escapeMathText(el.textContent || "");
+            }
+
+            // Pecahan (<m:f>)
+            if (ln === "f") {
+                const numNode = findDirectChild(el, "num");
+                const denNode = findDirectChild(el, "den");
+                const numHtml = numNode ? convertOmmlChildren(numNode) : "";
+                const denHtml = denNode ? convertOmmlChildren(denNode) : "";
+                return `<span class="math-frac"><span>${numHtml}</span><span>${denHtml}</span></span>`;
+            }
+
+            // Pangkat / Superscript (<m:sSup> maupun <m:sup>)
+            if (ln === "sSup" || ln === "sup") {
+                const eNode = findDirectChild(el, "e");
+                const supNode = findDirectChild(el, "sup");
+                const baseHtml = eNode ? convertOmmlChildren(eNode) : "";
+                const supHtml = supNode ? convertOmmlChildren(supNode) : "";
+                return `${baseHtml}<sup>${supHtml}</sup>`;
+            }
+
+            // Indeks bawah / Subscript (<m:sSub> maupun <m:sub>)
+            if (ln === "sSub" || ln === "sub") {
+                const eNode = findDirectChild(el, "e");
+                const subNode = findDirectChild(el, "sub");
+                const baseHtml = eNode ? convertOmmlChildren(eNode) : "";
+                const subHtml = subNode ? convertOmmlChildren(subNode) : "";
+                return `${baseHtml}<sub>${subHtml}</sub>`;
+            }
+
+            // Gabungan Subscript & Superscript (<m:sSubSup>)
+            if (ln === "sSubSup") {
+                const eNode = findDirectChild(el, "e");
+                const subNode = findDirectChild(el, "sub");
+                const supNode = findDirectChild(el, "sup");
+                const baseHtml = eNode ? convertOmmlChildren(eNode) : "";
+                const subHtml = subNode ? convertOmmlChildren(subNode) : "";
+                const supHtml = supNode ? convertOmmlChildren(supNode) : "";
+                return `${baseHtml}<sub>${subHtml}</sub><sup>${supHtml}</sup>`;
+            }
+
+            // Akar (<m:rad>)
+            if (ln === "rad") {
+                const degNode = findDirectChild(el, "deg");
+                const eNode = findDirectChild(el, "e");
+                const degTxt = degNode ? convertOmmlChildren(degNode).trim() : "";
+                const bodyHtml = eNode ? convertOmmlChildren(eNode) : "";
+                return degTxt ? `<sup>${degTxt}</sup>√(${bodyHtml})` : `√(${bodyHtml})`;
+            }
+
+            // Tanda kurung / Delimiter (<m:d>)
+            if (ln === "d") {
+                const dPr = findDirectChild(el, "dPr");
+                let begChr = "(";
+                let endChr = ")";
+                if (dPr) {
+                    const begNode = findDirectChild(dPr, "begChr");
+                    const endNode = findDirectChild(dPr, "endChr");
+                    if (begNode) begChr = begNode.getAttribute("m:val") ?? begNode.getAttribute("val") ?? "(";
+                    if (endNode) endChr = endNode.getAttribute("m:val") ?? endNode.getAttribute("val") ?? ")";
+                }
+                const eNodes = [...el.childNodes].filter(n => n.nodeType === 1 && n.localName === "e");
+                const innerD = eNodes.map(n => convertOmmlChildren(n)).join(", ");
+                return `${escapeMathText(begChr)}${innerD}${escapeMathText(endChr)}`;
+            }
+
+            // Operator N-ary seperti Sigma / Integral (<m:nary>)
+            if (ln === "nary") {
+                const naryPr = findDirectChild(el, "naryPr");
+                let chr = "∑";
+                if (naryPr) {
+                    const chrNode = findDirectChild(naryPr, "chr");
+                    if (chrNode) chr = chrNode.getAttribute("m:val") ?? chrNode.getAttribute("val") ?? "∑";
+                }
+                const subNode = findDirectChild(el, "sub");
+                const supNode = findDirectChild(el, "sup");
+                const eNode = findDirectChild(el, "e");
+                const subHtml = subNode ? `<sub>${convertOmmlChildren(subNode)}</sub>` : "";
+                const supHtml = supNode ? `<sup>${convertOmmlChildren(supNode)}</sup>` : "";
+                const eHtml = eNode ? convertOmmlChildren(eNode) : "";
+                return `${escapeMathText(chr)}${subHtml}${supHtml}${eHtml}`;
+            }
+
+            return convertOmmlChildren(el);
         };
 
         function convertOmmlChildren(parent) {
             let h = "";
-            parent.childNodes.forEach(c => {
-                if (c.nodeType === 1) {
-                    if (c.localName === "f" || c.localName === "sup" || c.localName === "sub" || c.localName === "sSubSup" || c.localName === "rad") {
-                        h += getTextFromDescendants(c);
-                    } else if (c.localName === "t") {
-                        h += c.textContent || "";
-                    } else {
-                        h += convertOmmlChildren(c);
-                    }
-                } else if (c.nodeType === 3) {
-                    h += c.nodeValue || "";
-                }
-            });
+            if (!parent || !parent.childNodes) return h;
+            for (let i = 0; i < parent.childNodes.length; i++) {
+                h += convertOmmlElement(parent.childNodes[i]);
+            }
             return h;
         }
 
