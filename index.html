@@ -3954,25 +3954,45 @@ async function ubahPasswordAdmin() {
 
 async function simpanPengaturanJp() {
     const val = parseInt(document.getElementById('settingMenitPerJp').value, 10);
-    if(isNaN(val) || val < 1) {
+    const timerVal = parseInt(document.getElementById('settingDefaultTimerMenit')?.value, 10);
+
+    if (isNaN(val) || val < 1) {
         alert("Masukkan durasi menit per JP yang valid (minimal 1 menit)!");
         return;
     }
-    showLoading("Menyimpan pengaturan JP ke Gist...");
+    if (isNaN(timerVal) || timerVal < 1) {
+        alert("Masukkan Default Timer Siswa yang valid (minimal 1 menit)!");
+        return;
+    }
+
+    showLoading("Menyimpan pengaturan JP & Timer ke Gist...");
     pengaturanCbt.menitPerJp = val;
+    pengaturanCbt.defaultTimerMenit = timerVal;
     await saveCbtDatabaseToGist();
     updateLabelJp();
     hitungWaktuSelesaiOtomatis();
     hideLoading();
-    alert(`Pengaturan berhasil disimpan! 1 JP = ${val} Menit.`);
+    alert(`Pengaturan berhasil disimpan! 1 JP = ${val} Menit | Default Timer = ${timerVal} Menit.`);
 }
 
 function updateLabelJp() {
     const m = pengaturanCbt.menitPerJp || 40;
+    const t = pengaturanCbt.defaultTimerMenit || 60;
+
     const lbl = document.getElementById('labelJumlahJp');
-    if(lbl) lbl.innerText = `JP (${m}m):`;
-    const inp = document.getElementById('settingMenitPerJp');
-    if(inp) inp.value = m;
+    if (lbl) lbl.innerText = `JP (${m}m):`;
+
+    const inpJp = document.getElementById('settingMenitPerJp');
+    if (inpJp) inpJp.value = m;
+
+    const inpDefaultTimer = document.getElementById('settingDefaultTimerMenit');
+    if (inpDefaultTimer) inpDefaultTimer.value = t;
+
+    const inpJadwalTimer = document.getElementById('timerMenit');
+    const isEditingJadwal = Boolean(document.getElementById('editJadwalOrigIndices')?.value);
+    if (inpJadwalTimer && !isEditingJadwal) {
+        inpJadwalTimer.value = t;
+    }
 }
 
 function hitungWaktuSelesaiOtomatis() {
@@ -5216,7 +5236,7 @@ function renderTombolBulkResetBerdasarkanFilter(filteredItems, jadwalCache) {
     }
 
     const btns = [];
-    mapelMap.forEach((mpLabel, mpKey) => {
+    mapelMap.forEach((mpLabel) => {
         const mpEnc = encodeURIComponent(mpLabel);
         btns.push(
             `<button type="button" onclick="resetMassalMapelBerdasarkanFilter('${mpEnc}')" class="btn-bulk-reset-mapel" title="Reset mapel ${mpLabel} untuk semua siswa pada filter ${labelFilter}">Reset-${mpLabel} (${labelFilter})</button>`
@@ -7522,7 +7542,7 @@ function startExamTimer(durationMinutes, jadwalEndIso = "") {
         examCountdownIntervalId = null;
     }
 
-    const mins = parseInt(durationMinutes, 10) || (pengaturanCbt.defaultTimerMenit || 60);
+    const mins = parseInt(durationMinutes, 10) || (parseInt(pengaturanCbt.defaultTimerMenit, 10) || 60);
     let endMs = Date.now() + mins * 60000;
 
     if (jadwalEndIso) {
