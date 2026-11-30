@@ -1882,7 +1882,7 @@
         <div class="form-group">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; gap:6px; flex-wrap:wrap;">
                 <label style="margin-bottom:0;">Pilih Mata Pelajaran (Sesuai Kelas & Waktu Sekarang):</label>
-                <button type="button" onclick="muatUlangDaftarMapelSiswa()" style="width:auto; padding:3px 9px; font-size:11px; background:#17a2b8;">↻ Muat Ulang Mapel</button>
+                <button type="button" onclick="muatUlangDaftarMapelSiswa()" style="width:auto; padding:3px 9px; font-size:11px; background:#17a2b8;">↻ Muat Ulang Mapel+TOKEN</button>
             </div>
             <input type="hidden" id="pilihMapelAktif" value="">
             <div id="daftarMapelSiswaBox" class="mapel-list-box">
@@ -1894,7 +1894,7 @@
             <input type="text" id="inputTokenSiswa" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="Masukkan 4 digit token dari pengawas..." style="font-family:monospace; font-size:15px; letter-spacing:3px; text-align:center;">
         </div>
         <div style="background:#fff3cd; border:1px solid #ffeeba; color:#856404; padding:8px 10px; border-radius:4px; font-size:11.5px; margin-bottom:10px;">
-            <b>PERHATIAN:</b> Keluar dari layar penuh, membuka tab baru, atau berpindah aplikasi dicatat sebagai <b>CURANG</b>. Jika sudah mencapai <b>3x pelanggaran</b> atau saat klik <b>Selesai</b>, mapel otomatis <b>[TERKUNCI]</b> hingga direset Admin!
+            <b>PERHATIAN:</b> Keluar dari layar penuh, membuka tab baru, atau berpindah aplikasi dicatat sebagai <b>CURANG</b>. Jika sudah mencapai <b>5x pelanggaran</b> atau <b>2x klik Selesai</b>, mapel otomatis <b>[TERKUNCI]</b> hingga direset Admin!
         </div>
         <button onclick="mulaiUjianPilihan()" style="background: #28a745;">MULAI UJIAN</button>
         <button onclick="logoutSiswa()" style="background: #dc3545; margin-top: 8px;">Logout / Ganti Perangkat</button>
@@ -1913,8 +1913,8 @@
     <!-- 3. VIEW HALAMAN SOAL UJIAN SISWA -->
     <div id="viewUjianSiswa" class="section-view">
         <div class="exam-security-bar">
-            <span>MODE UJIAN TERKUNCI — Batas toleransi 3x pelanggaran (keluar layar penuh / pindah tab otomatis terkunci di pelanggaran ke-3)!</span>
-            <span id="examStrikeBadge" class="exam-strike-badge">Pelanggaran: 0 / 3</span>
+            <span>MODE UJIAN TERKUNCI — Maksimal 5x curang (lebih dari 5x / ke-5 terkunci) & maksimal 2x klik Selesai (mapel terkunci setelah 2x klik Selesai)!</span>
+            <span id="examStrikeBadge" class="exam-strike-badge">Curang: 0 / 5</span>
             <button type="button" id="btnLayarPenuhManual" onclick="masukFullscreenWajib()" style="width:auto; padding:2px 8px; font-size:10.5px; background:#856404; color:#fff;">⛶ Layar Penuh</button>
         </div>
         <div class="exam-header-info-bar">
@@ -1941,7 +1941,6 @@
     <div id="viewPanelAdmin" class="section-view">
         <div class="admin-tab-menu">
             <button class="admin-tab-btn active" onclick="switchAdminTab('monitoring')">Monitoring Akun</button>
-            <button class="admin-tab-btn" onclick="switchAdminTab('log')">Log</button>
             <button class="admin-tab-btn" onclick="switchAdminTab('ujian')">Daftar Ujian</button>
             <button class="admin-tab-btn" onclick="switchAdminTab('master')">Kelas & Mapel</button>
             <button class="admin-tab-btn" onclick="switchAdminTab('siswa')">Data Siswa</button>
@@ -2057,59 +2056,39 @@
             </div>
 
             <div class="admin-card" style="margin-bottom:0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; flex-wrap: wrap; gap: 4px;">
-                    <h4 style="margin: 0; color: #008080;">Kontrol Sesi Perangkat & Reset Mapel / Perangkat Siswa (GAS)</h4>
-                    <div style="display: flex; gap: 3px; align-items: center; flex-wrap: wrap;">
-                        <select id="filterStatusSesi" onchange="renderTabelSesiAktif()" style="width: auto; min-width: 130px; padding: 2.5px 6px; font-size: 10.5px;">
-                            <option value="">Semua Status</option>
-                            <option value="curang">Curang</option>
-                            <option value="reset">Reset</option>
-                            <option value="login_aktif">Login Aktif</option>
-                            <option value="sedang_ujian">Sedang Ujian</option>
-                            <option value="selesai">Selesai</option>
-                        </select>
-                        <input type="text" id="inputCariNamaSesi" placeholder="Cari berdasarkan Nama..." oninput="debouncedCariSesi()" style="width: 155px; padding: 2.5px 6px; font-size: 10.5px;">
-                        <button type="button" onclick="renderTabelSesiAktif()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #008080;">Cari</button>
-                        <button type="button" onclick="resetCariNamaSesi()" style="width: auto; padding: 2.5px 6px; font-size: 10px; background: #6c757d;">Reset</button>
-                        <button type="button" onclick="fetchSesiFromGAS()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #17a2b8;">Refresh Sesi</button>
-                        <span id="bulkFilterResetButtons" style="display: inline-flex; gap: 3px; align-items: center; flex-wrap: wrap;"></span>
-                        <button type="button" onclick="hapusSemuaSesiGAS()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #dc3545;">🗑️ Hapus Semua Sesi</button>
+                <div id="realtimeLoggedStudentsStrip" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; background:#eef7f7; border:1px solid #b8dddd; border-radius:5px; padding:4px 8px; margin-bottom:5px; font-size:11px;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <b style="color:#006666;">🟢 Siswa Tercatat: <span id="rtCountLoginAll">0</span></b>
+                        <span>• Sedang Ujian: <b id="rtCountSedangUjian" style="color:#d97706;">0</b></span>
+                        <span>• Curang/Terkunci: <b id="rtCountCurangTerkunci" style="color:#dc2626;">0</b></span>
+                        <span>• Selesai: <b id="rtCountSelesai" style="color:#15803d;">0</b></span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                        <button type="button" onclick="cepatFilterLog('curang')" style="width:auto; padding:2px 7px; font-size:10px; background:#dc3545;">⚠ Curang</button>
+                        <button type="button" onclick="cepatFilterLog('sedang_ujian')" style="width:auto; padding:2px 7px; font-size:10px; background:#fd7e14;">⏳ Sedang Ujian</button>
+                        <button type="button" onclick="cepatFilterLog('selesai')" style="width:auto; padding:2px 7px; font-size:10px; background:#28a745;">✔ Selesai</button>
+                        <button type="button" onclick="cepatFilterLog('')" style="width:auto; padding:2px 7px; font-size:10px; background:#008080;">Semua Status</button>
                     </div>
                 </div>
-                <div class="table-responsive">
-                    <table class="compact-admin-table">
-                        <thead>
-                            <tr>
-                                <th>Timestamp</th>
-                                <th>NIS / Username</th>
-                                <th>Nama Siswa</th>
-                                <th>Kelas</th>
-                                <th>Status Sesi</th>
-                                <th>Perangkat</th>
-                                <th style="width: 255px;">Aksi Reset</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbodySesiAktif">
-                            <tr><td colspan="7" style="text-align:center;">Memuat data sesi dari GAS...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div id="paginationSesiBar" class="pagination-bar" style="display:none;"></div>
-            </div>
-        </div>
-
-        <!-- TAB 2: LOG PENGERJAAN & NILAI SISWA -->
-        <div id="adminTabLog" class="admin-view">
-            <div class="admin-card" style="margin-bottom:0;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px;">
                     <h4 style="margin: 0; color: #008080;">Log Pengerjaan & Nilai Siswa (DB_Log_login_CBT)</h4>
                     <div style="display: flex; gap: 3px; align-items: center; flex-wrap: wrap;">
-                        <select id="filterMapelLog" onchange="renderTabelSiswaLogin()" style="width: auto; min-width: 165px; padding: 2.5px 6px; font-size: 10.5px;">
+                        <select id="filterMapelLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 155px; padding: 2.5px 6px; font-size: 10.5px;">
                             <option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>
+                            <option value="__SEMUA__">Semua Mapel</option>
                         </select>
-                        <input type="text" id="inputCariNamaLog" placeholder="Cari berdasarkan nama..." oninput="debouncedCariLog()" style="width: 165px; padding: 2.5px 6px; font-size: 10.5px;">
-                        <button type="button" onclick="sinkronkanStatusLogTertinggal()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #28a745;" title="Sinkronkan baris log 'Sedang Ujian' dengan status akhir di sheet Sesi">🔄 Sinkron Status</button>
-                        <button type="button" onclick="fetchLogLoginFromGAS()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #17a2b8;">Refresh Log</button>
+                        <select id="filterStatusLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 115px; padding: 2.5px 6px; font-size: 10.5px;">
+                            <option value="">Semua Status</option>
+                            <option value="curang">Curang</option>
+                            <option value="reset">Direset</option>
+                            <option value="sedang_ujian">Sedang Ujian</option>
+                            <option value="selesai">Selesai</option>
+                        </select>
+                        <input type="text" id="inputCariNamaLog" placeholder="Cari Nama / NIS..." oninput="debouncedCariLog()" style="width: 145px; padding: 2.5px 6px; font-size: 10.5px;">
+                        <button type="button" onclick="resetFilterLog()" style="width: auto; padding: 2.5px 6px; font-size: 10px; background: #6c757d;">Reset Filter</button>
+                        <button type="button" onclick="resetPerangkatMassalDariLog()" class="btn-bulk-reset-perangkat" title="Reset perangkat untuk semua siswa yang tampil pada filter saat ini">📱 Reset Perangkat (Filter)</button>
+                        <button type="button" onclick="sinkronkanStatusLogTertinggal()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #28a745;" title="Sinkronkan baris log 'Sedang Ujian' dengan status akhir di sheet Sesi">🔄 Sinkron</button>
+                        <button type="button" onclick="fetchLogLoginFromGAS(true)" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #17a2b8;">Refresh Log</button>
                         <button type="button" onclick="hapusSemuaLogSpreadsheet()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #dc3545;">🗑️ Hapus Semua Log</button>
                     </div>
                 </div>
@@ -2118,12 +2097,13 @@
                         <thead>
                             <tr>
                                 <th>Timestamp</th>
+                                <th>NIS / Username</th>
                                 <th>Nama</th>
                                 <th>Kelas</th>
                                 <th>Mata Pelajaran</th>
                                 <th>Status</th>
                                 <th>Nilai</th>
-                                <th style="width: 128px;">Aksi</th>
+                                <th style="width: 225px;">Aksi (Reset Mapel / Perangkat)</th>
                             </tr>
                         </thead>
                         <tbody id="tbodySiswaLogin">
@@ -2577,7 +2557,7 @@ function picuSuaraZona(sourceKey, zoneName) {
 // ================= KONFIGURASI SISTEM =================
 const CBT_GIST_RAW_URL = "https://gist.githubusercontent.com/by-UC/50cfbd273416be193afd98b4af08fb58/raw/db_cbt.json";
 const CBT_GIST_ID = "50cfbd273416be193afd98b4af08fb58";
-const GAS_URL = "https://script.google.com/macros/s/AKfycbwNMpJeaZTpfwDfgMvjdvQ8hfdh_sKZXaivpQ-Mb0EHA0bFtMybPkECHb6w46Kww4Nk/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwvEXu0xBD5-HFE-OflxL8VytjnLWwP5bfWT6jNdkCeG-fCg_VX1-k_RDPWhGRbXi1N/exec";
 const t1 = "ghp_5Ofh9x64itKcWGL1PDIk0";
 const t2 = "V2eEWYvRV0AFFLJ";
 const GIST_TOKEN = t1 + t2;
@@ -3301,7 +3281,8 @@ let examCountdownIntervalId = null;
 let examEndTimestampMs = 0;
 let currentExamCheatCount = 0;
 let lastCheatEventMs = 0;
-const MAX_CHEAT_TOLERANCE = 3;
+const MAX_CHEAT_TOLERANCE = 5;
+const MAX_FINISH_CLICK_TOLERANCE = 2;
 
 let gistResetEpochSec = 0;
 let gistResetCountdownIntervalId = null;
@@ -3715,16 +3696,109 @@ function renderOpsiMapelUntukSiswa(siswa) {
 
 async function muatUlangDaftarMapelSiswa() {
     if (!currentSiswaObj) return;
-    showLoading("Menghapus cache lokal & mengambil data terbaru dari GAS (DB_Log_login_CBT)...");
-    bersihkanCacheLokalLama(currentSiswaObj.username);
-    isDataLoadedOnce = false;
-    await fetchCbtDatabase(true);
-    await fetchSesiFromGAS(true);
-    await fetchLogLoginFromGAS();
-    await fetchTokenDariDrive(true);
-    renderOpsiMapelUntukSiswa(currentSiswaObj);
-    sinkronkanTampilanInputTokenSiswa();
-    hideLoading();
+    const uname = currentSiswaObj.username;
+    const btn = document.querySelector('#viewPilihUjianSiswa button[onclick*="muatUlangDaftarMapelSiswa"]');
+    const origBtnText = btn ? btn.innerText : "";
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = "↻ Memuat...";
+    }
+
+    showLoading("Menghapus cache & mengambil data terbaru dari DB_log_login_CBT & db_token.json...");
+    try {
+        // 1. Bersihkan seluruh cache lokal & sessionStorage terkait mapel, token, log, dan sesi
+        bersihkanCacheLokalLama(uname);
+        try {
+            localStorage.removeItem(TOKEN_CACHE_STORAGE_KEY);
+            localStorage.removeItem(LOG_ADMIN_CACHE_KEY);
+            localStorage.removeItem(SESI_ADMIN_CACHE_KEY);
+        } catch (e) {}
+        tokenDriveState.syncedAtMs = 0;
+        lastLogFetchMs = 0;
+
+        // 2. Ambil data terbaru secara paralel (db_cbt.json raw cache-busted, db_token.json, dan DB_log_login_CBT via GAS)
+        await Promise.all([
+            (async () => {
+                isDataLoadedOnce = false;
+                await fetchCbtDatabase(true, false);
+            })(),
+            (async () => {
+                // Paksa baca db_token.json terbaru (raw terlebih dahulu agar hemat kuota API pada 2000+ siswa)
+                const info = await ensureDbTokenGist(false);
+                if (info && (info.rawUrl || info.gistId)) {
+                    const baseRaw = (info.rawUrl || `https://gist.githubusercontent.com/by-UC/${info.gistId}/raw/${TOKEN_GIST_FILE}`)
+                        .replace(/\/raw\/[a-f0-9]{40}\//i, "/raw/");
+                    try {
+                        const rawRes = await axios.get(`${baseRaw}?nocache=${Date.now()}&r=${Math.random().toString(36).slice(2, 7)}`, { timeout: 12000 });
+                        const parsedObj = typeof rawRes.data === "string" ? JSON.parse(rawRes.data) : rawRes.data;
+                        if (parsedObj && typeof parsedObj === "object") {
+                            const now = Date.now();
+                            const intervalMenit = Math.max(1, parseInt(parsedObj.intervalMenit, 10) || 5);
+                            const wajibToken = parsedObj.wajibToken !== false;
+                            const expiresAt = Number(parsedObj.expiresAt || 0);
+                            const decryptedToken = dekripsiToken4Digit(parsedObj.token_encrypted || "");
+                            if (decryptedToken && now < expiresAt) {
+                                tokenDriveState = {
+                                    token: decryptedToken,
+                                    intervalMenit: intervalMenit,
+                                    wajibToken: wajibToken,
+                                    updatedAt: Number(parsedObj.updatedAt || now),
+                                    expiresAt: expiresAt,
+                                    serverOffsetMs: 0,
+                                    syncedAtMs: now
+                                };
+                                simpanCacheTokenLokal(tokenDriveState);
+                                sinkronkanInputPengaturanToken();
+                                sinkronkanTampilanInputTokenSiswa();
+                                return;
+                            }
+                        }
+                    } catch (eRaw) {
+                        console.warn("Fallback fetchTokenDariDrive:", eRaw.message);
+                    }
+                }
+                await fetchTokenDariDrive(true);
+            })(),
+            (async () => {
+                await window.antrekanRequestGasSiswa(() =>
+                    axios.post(`${GAS_URL}?nocache=${Date.now()}`, JSON.stringify({
+                        action: "getLogLogin",
+                        sheetName: "DB_log_login_CBT",
+                        forceFresh: true,
+                        _ts: Date.now()
+                    }), { timeout: 15000 }).then(res => {
+                        if (res.data && res.data.status === "success") {
+                            const rawArr = Array.isArray(res.data.data) ? res.data.data : [];
+                            logSiswaLogin = rawArr
+                                .map(r => (r && typeof r === "object")
+                                    ? { ...r, timestamp: r.timestamp || r.waktu || r.Timestamp || r.Waktu || "" }
+                                    : r)
+                                .filter(isBarisLogValid);
+                            simpanCacheAdminLog(logSiswaLogin);
+                        }
+                    })
+                );
+            })()
+        ]);
+
+        renderOpsiMapelUntukSiswa(currentSiswaObj);
+        sinkronkanTampilanInputTokenSiswa();
+        const inpTok = document.getElementById("inputTokenSiswa");
+        if (inpTok && inpTok.offsetParent !== null) {
+            inpTok.value = "";
+            inpTok.focus();
+        }
+    } catch (err) {
+        console.warn("Gagal memuat ulang mapel+token:", err);
+        renderOpsiMapelUntukSiswa(currentSiswaObj);
+        sinkronkanTampilanInputTokenSiswa();
+    } finally {
+        hideLoading();
+        if (btn) {
+            btn.disabled = false;
+            btn.innerText = origBtnText || "↻ Muat Ulang Mapel+TOKEN";
+        }
+    }
 }
 
 async function tampilkanHalamanPilihUjianSiswa(siswa, skipHeavyGasFetch = false) {
@@ -4043,16 +4117,32 @@ function mulaiCountdownResetKuotaGist() {
     gistResetCountdownIntervalId = setInterval(updateCountdownResetKuotaGist, 1000);
 }
 
-function updateGasRealtimeGauge() {
+function hitungSimultanAktifRealtime() {
+    const activeUsers = new Set();
     const keys = Object.keys(sesiLoginSiswa || {});
-    let aktifCount = 0;
     for (let i = 0; i < keys.length; i++) {
+        const uKey = String(keys[i] || "").trim().toLowerCase();
         const s = sesiLoginSiswa[keys[i]];
         const st = String(s?.status || "").toLowerCase();
         if (st.includes("sedang ujian") || st.includes("login aktif")) {
-            aktifCount++;
+            activeUsers.add(uKey || `sesi_${i}`);
         }
     }
+    const logs = Array.isArray(logSiswaLogin) ? logSiswaLogin : [];
+    for (let j = 0; j < logs.length; j++) {
+        const l = logs[j];
+        if (!l) continue;
+        const stL = String(l.status || "").toLowerCase();
+        if (stL.includes("sedang ujian")) {
+            const idL = normStr(l.username || l.nis || `${l.nama || ""}|${l.kelas || ""}|${l.mapel || ""}`);
+            if (idL) activeUsers.add(idL);
+        }
+    }
+    return activeUsers.size;
+}
+
+function updateGasRealtimeGauge() {
+    let aktifCount = hitungSimultanAktifRealtime();
     const maxCap = 1000;
     const clamped = Math.min(maxCap, Math.max(0, aktifCount));
     const ratio = clamped / maxCap;
@@ -4615,9 +4705,19 @@ async function fetchSesiFromGAS(silent = false) {
     if (isFetchingSesiGas) return sesiLoginSiswa;
     isFetchingSesiGas = true;
     try {
-        const res = await axios.post(GAS_URL, JSON.stringify({ action: "getSesi" }), { timeout: 15000 });
+        const res = await axios.post(`${GAS_URL}?t=${Date.now()}`, JSON.stringify({ action: "getSesi", _ts: Date.now() }), { timeout: 15000 });
         if (res.data && res.data.status === "success") {
-            sesiLoginSiswa = normalisasiSesiDariGAS(res.data.data);
+            const freshMap = normalisasiSesiDariGAS(res.data.data);
+            // Gabungkan dengan entri lokal yang baru saja di-set dalam 12 detik terakhir jika GAS belum sempat flush
+            const nowMs = Date.now();
+            Object.keys(sesiLoginSiswa || {}).forEach(u => {
+                const loc = sesiLoginSiswa[u];
+                const locMs = parseTimestampFlexibleMs(loc?.updatedAt || loc?.updaetdAt || "");
+                if (!freshMap[u] && locMs > 0 && (nowMs - locMs) < 12000) {
+                    freshMap[u] = loc;
+                }
+            });
+            sesiLoginSiswa = freshMap;
             simpanCacheAdminSesi(sesiLoginSiswa);
         }
     } catch (e) {
@@ -4625,7 +4725,7 @@ async function fetchSesiFromGAS(silent = false) {
     } finally {
         isFetchingSesiGas = false;
     }
-    renderTabelSesiAktif();
+    renderTabelSiswaLogin();
     return sesiLoginSiswa;
 }
 
@@ -4876,8 +4976,11 @@ function isBarisLogValid(row) {
     return true;
 }
 
+const LOG_FETCH_COOLDOWN_MS = 15000;
+let lastLogFetchMs = 0;
 let isFetchingLogGas = false;
-async function fetchLogLoginFromGAS() {
+
+async function fetchLogLoginFromGAS(force = false) {
     if (logSiswaLogin.length === 0) {
         const cached = bacaCacheAdminLog();
         if (cached && cached.length > 0) {
@@ -4885,27 +4988,39 @@ async function fetchLogLoginFromGAS() {
             renderTabelSiswaLogin();
         }
     }
-    if (isFetchingLogGas) return;
+
+    const nowMs = Date.now();
+    if (!force && lastLogFetchMs > 0 && (nowMs - lastLogFetchMs) < LOG_FETCH_COOLDOWN_MS) {
+        return logSiswaLogin;
+    }
+
+    if (isFetchingLogGas) return logSiswaLogin;
     isFetchingLogGas = true;
+    lastLogFetchMs = nowMs;
+
     try {
-        let res = await axios.post(GAS_URL, JSON.stringify({
+        const res = await axios.post(`${GAS_URL}?t=${Date.now()}`, JSON.stringify({
             action: "getLogLogin",
-            sheetName: "DB_Log_login_CBT"
+            sheetName: "DB_Log_login_CBT",
+            _ts: Date.now()
         }), { timeout: 15000 });
-        if(res.data && res.data.status === "success") {
+        if (res.data && res.data.status === "success") {
             const rawArr = Array.isArray(res.data.data) ? res.data.data : [];
-            logSiswaLogin = rawArr.filter(isBarisLogValid);
+            logSiswaLogin = rawArr
+                .map(r => (r && typeof r === "object")
+                    ? { ...r, timestamp: r.timestamp || r.waktu || r.Timestamp || r.Waktu || "" }
+                    : r)
+                .filter(isBarisLogValid);
             simpanCacheAdminLog(logSiswaLogin);
         }
-    } catch(e) {
+    } catch (e) {
         console.error("Gagal mengambil log login dari GAS (DB_Log_login_CBT):", e);
     } finally {
         isFetchingLogGas = false;
     }
+
     renderTabelSiswaLogin();
-    if (document.getElementById('adminTabMonitoring')?.classList.contains('active')) {
-        renderTabelSesiAktif();
-    }
+    return logSiswaLogin;
 }
 
 function isWaitLockError(errMsg) {
@@ -4934,7 +5049,8 @@ async function hapusBarisLogSpreadsheet(index) {
 
         const data = res && res.data;
         if (data && data.status === "success") {
-            await fetchLogLoginFromGAS();
+            lastLogFetchMs = 0;
+            await fetchLogLoginFromGAS(true);
             hideLoading();
         } else {
             const errMsg = data?.message || "Unknown error";
@@ -5011,7 +5127,8 @@ async function hapusSemuaLogSpreadsheet() {
         hideLoading();
 
         if (berhasilDiGas) {
-            await fetchLogLoginFromGAS();
+            lastLogFetchMs = 0;
+            await fetchLogLoginFromGAS(true);
             alert("Seluruh log pengerjaan & nilai siswa di Spreadsheet berhasil dihapus!");
         } else {
             alert(
@@ -5386,8 +5503,45 @@ async function resetMassalPerangkatBerdasarkanFilter() {
     }
 }
 
+
+function cepatFilterSesi(statusVal) {
+    const sel = document.getElementById('filterStatusSesi');
+    if (sel) sel.value = statusVal || "";
+    pageSesiAktif = 1;
+    renderTabelSesiAktif();
+}
+
+function updateRealtimeLoggedStudentsSummary() {
+    const keys = Object.keys(sesiLoginSiswa || {});
+    let totalLogin = 0;
+    let sedangUjian = 0;
+    let curangTerkunci = 0;
+    let selesaiCount = 0;
+
+    for (let i = 0; i < keys.length; i++) {
+        const s = sesiLoginSiswa[keys[i]];
+        if (!s) continue;
+        totalLogin++;
+        const st = String(s.status || "").toLowerCase();
+        if (st.includes("sedang ujian")) sedangUjian++;
+        if (st.includes("curang") || st.includes("terkunci")) curangTerkunci++;
+        if (st.includes("selesai")) selesaiCount++;
+    }
+
+    const elAll = document.getElementById("rtCountLoginAll");
+    const elUjian = document.getElementById("rtCountSedangUjian");
+    const elCurang = document.getElementById("rtCountCurangTerkunci");
+    const elSelesai = document.getElementById("rtCountSelesai");
+
+    if (elAll) elAll.innerText = String(totalLogin);
+    if (elUjian) elUjian.innerText = String(sedangUjian);
+    if (elCurang) elCurang.innerText = String(curangTerkunci);
+    if (elSelesai) elSelesai.innerText = String(selesaiCount);
+}
+
 function renderTabelSesiAktif() {
     updateGasRealtimeGauge();
+    updateRealtimeLoggedStudentsSummary();
     const tbody = document.getElementById('tbodySesiAktif');
     if(!tbody) return;
 
@@ -6672,8 +6826,79 @@ function bacaFileSoalOtomatis(event) {
                     return rowsHtml ? `<table><tbody>${rowsHtml}</tbody></table>` : "";
                 }
 
+                // Deteksi format tabel "F-Soal" (Kolom: Jenis | Isi | Jawaban [0/1])
+                function extractFSoalFromWordTable(tblEl) {
+                    const trNodes = Array.from(tblEl.childNodes).filter(n =>
+                        n.nodeType === 1 && (n.localName || n.nodeName.replace(/^.*:/, "")) === "tr"
+                    );
+                    const extractedLines = [];
+                    let foundFSoalRows = 0;
+                    let optionCounter = 0;
+                    const optionLetters = ["A", "B", "C", "D", "E"];
+                    let currentKunciLetter = "A";
+                    let hasCorrectFlag = false;
+
+                    const flushCurrentQuestion = () => {
+                        if (extractedLines.length > 0 && hasCorrectFlag) {
+                            extractedLines.push(`JAWABAN ${currentKunciLetter}`);
+                            extractedLines.push("");
+                        }
+                        optionCounter = 0;
+                        currentKunciLetter = "A";
+                        hasCorrectFlag = false;
+                    };
+
+                    for (const tr of trNodes) {
+                        const tcNodes = Array.from(tr.childNodes).filter(n =>
+                            n.nodeType === 1 && (n.localName || n.nodeName.replace(/^.*:/, "")) === "tc"
+                        );
+                        if (tcNodes.length < 2) continue;
+
+                        const cellHtmls = tcNodes.map(tc => {
+                            let buf = "";
+                            Array.from(tc.childNodes).forEach(c => {
+                                if (c.nodeType !== 1) return;
+                                const ln = c.localName || c.nodeName.replace(/^.*:/, "");
+                                if (ln === "p") {
+                                    const ph = paragraphToHtml(c);
+                                    if (ph) buf += (buf ? "<br>" : "") + ph;
+                                } else if (ln === "tbl") {
+                                    buf += tableToHtml(c);
+                                }
+                            });
+                            return buf.trim();
+                        });
+
+                        const jenisPlain = (cellHtmls[0] || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").trim().toUpperCase();
+                        const isiHtml = (cellHtmls[1] || "").trim();
+                        const bobotPlain = (cellHtmls[2] || "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").trim();
+
+                        if (jenisPlain === "SOAL") {
+                            flushCurrentQuestion();
+                            foundFSoalRows++;
+                            extractedLines.push(`SOAL ${isiHtml}`);
+                        } else if (jenisPlain === "JAWABAN") {
+                            foundFSoalRows++;
+                            const letter = optionLetters[optionCounter] || optionLetters[optionLetters.length - 1];
+                            optionCounter++;
+                            extractedLines.push(`${letter}. ${isiHtml}`);
+                            const bobotNum = parseInt(bobotPlain, 10);
+                            if (bobotNum === 1 || bobotPlain.toUpperCase() === "BENAR" || bobotPlain.toUpperCase() === "TRUE" || bobotPlain === "*") {
+                                currentKunciLetter = letter;
+                                hasCorrectFlag = true;
+                            }
+                        }
+                    }
+
+                    flushCurrentQuestion();
+                    return { count: foundFSoalRows, lines: extractedLines };
+                }
+
                 const bodyEl = Array.from(xmlDoc.getElementsByTagName("*")).find(el => (el.localName || el.nodeName.replace(/^.*:/, "")) === "body");
                 const blocks = [];
+                const fSoalLinesAll = [];
+                let totalFSoalTableRows = 0;
+
                 if (bodyEl) {
                     Array.from(bodyEl.childNodes).forEach(node => {
                         if (node.nodeType !== 1) return;
@@ -6682,8 +6907,14 @@ function bacaFileSoalOtomatis(event) {
                             const h = paragraphToHtml(node);
                             if (h) blocks.push(h);
                         } else if (local === "tbl") {
-                            const tHtml = tableToHtml(node);
-                            if (tHtml) blocks.push(tHtml);
+                            const fRes = extractFSoalFromWordTable(node);
+                            if (fRes.count > 0) {
+                                totalFSoalTableRows += fRes.count;
+                                fSoalLinesAll.push(...fRes.lines);
+                            } else {
+                                const tHtml = tableToHtml(node);
+                                if (tHtml) blocks.push(tHtml);
+                            }
                         } else if (local === "sdt") {
                             const sdtContent = Array.from(node.childNodes).find(sc => (sc.localName || sc.nodeName.replace(/^.*:/, "")) === "sdtContent");
                             if (sdtContent) {
@@ -6694,8 +6925,14 @@ function bacaFileSoalOtomatis(event) {
                                         const h = paragraphToHtml(scc);
                                         if (h) blocks.push(h);
                                     } else if (sccLocal === "tbl") {
-                                        const tHtml = tableToHtml(scc);
-                                        if (tHtml) blocks.push(tHtml);
+                                        const fRes2 = extractFSoalFromWordTable(scc);
+                                        if (fRes2.count > 0) {
+                                            totalFSoalTableRows += fRes2.count;
+                                            fSoalLinesAll.push(...fRes2.lines);
+                                        } else {
+                                            const tHtml = tableToHtml(scc);
+                                            if (tHtml) blocks.push(tHtml);
+                                        }
                                     }
                                 });
                             }
@@ -6732,7 +6969,8 @@ function bacaFileSoalOtomatis(event) {
                 }
                 if (currentBlock) mergedLines.push(currentBlock);
 
-                document.getElementById('soalBatchText').value = mergedLines.join("\n");
+                const finalLines = totalFSoalTableRows > 0 ? fSoalLinesAll : mergedLines;
+                document.getElementById('soalBatchText').value = finalLines.join("\n");
                 hideLoading();
                 alert("Berhasil mengekstrak soal (termasuk tabel, rumus pecahan/pangkat/akar & gambar terkompres < 50 KB) dari file Word (.docx)!");
             } catch(err) {
@@ -6753,6 +6991,87 @@ function parseBatchSoalText(rawText, mapel, kelasArr) {
     let parsedSoal = [];
     let currentSoal = null;
     let lastOptionKey = null;
+
+    // Deteksi format F-Soal: baris "SOAL" diikuti isi soal, lalu baris "JAWABAN" diikuti isi opsi & angka 0/1
+    const hasFSoal01Pattern = lines.some((l, idx) =>
+        l.replace(/<[^>]+>/g, "").trim().toUpperCase() === "SOAL" &&
+        lines.slice(idx + 1, idx + 8).some(x => /^[01]$/.test(x.replace(/<[^>]+>/g, "").trim()))
+    );
+
+    if (hasFSoal01Pattern) {
+        const optLetters = ["A", "B", "C", "D", "E"];
+        let optIdx = 0;
+        let correctLetter = "A";
+        let pendingOptionLetter = null;
+        let mode = "idle"; // "soal" | "jawaban_text" | "jawaban_score"
+
+        const commitFSoal = () => {
+            if (currentSoal && currentSoal.soal) {
+                currentSoal.kunci = encodeKunciGist(correctLetter);
+                parsedSoal.push(currentSoal);
+            }
+            currentSoal = null;
+            optIdx = 0;
+            correctLetter = "A";
+            pendingOptionLetter = null;
+            mode = "idle";
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+            const rawLine = lines[i];
+            const plain = rawLine.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").trim();
+            const upper = plain.toUpperCase();
+
+            if (upper === "FORM IMPORT SOAL PILIHAN GANDA BERDASARKAN TOPIK YANG DIPILIH" ||
+                upper.startsWith("JAWABAN DIISI DENGAN ANGKA 1") ||
+                upper.startsWith("CELL YANG BERWARNA KUNING") ||
+                (upper === "JENIS" && (lines[i + 1] || "").trim().toUpperCase() === "ISI")) {
+                continue;
+            }
+
+            if (upper === "SOAL") {
+                commitFSoal();
+                currentSoal = {
+                    id: Date.now() + Math.floor(Math.random() * 100000) + parsedSoal.length,
+                    mapel: mapel,
+                    kelas: kelasArr,
+                    soal: "",
+                    options: { A: "", B: "", C: "", D: "", E: "" },
+                    kunci: "K"
+                };
+                mode = "soal";
+                pendingOptionLetter = null;
+                continue;
+            }
+
+            if (upper === "JAWABAN") {
+                if (!currentSoal) continue;
+                const letter = optLetters[optIdx] || optLetters[optLetters.length - 1];
+                optIdx++;
+                pendingOptionLetter = letter;
+                mode = "jawaban_text";
+                continue;
+            }
+
+            if (/^[01]$/.test(plain) && mode !== "soal") {
+                if (pendingOptionLetter && parseInt(plain, 10) === 1) {
+                    correctLetter = pendingOptionLetter;
+                }
+                pendingOptionLetter = null;
+                mode = "jawaban_score";
+                continue;
+            }
+
+            if (!currentSoal) continue;
+            if (mode === "soal") {
+                currentSoal.soal += (currentSoal.soal ? "<br>" : "") + rawLine;
+            } else if (mode === "jawaban_text" && pendingOptionLetter) {
+                currentSoal.options[pendingOptionLetter] += (currentSoal.options[pendingOptionLetter] ? "<br>" : "") + rawLine;
+            }
+        }
+        commitFSoal();
+        if (parsedSoal.length > 0) return parsedSoal;
+    }
 
     function getPlainText(htmlStr) {
         return String(htmlStr || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").trim();
@@ -7610,7 +7929,7 @@ function keluarFullscreenAman() {
 function updateExamStrikeBadge() {
     const badge = document.getElementById('examStrikeBadge');
     if (badge) {
-        badge.innerText = `Pelanggaran: ${currentExamCheatCount} / ${MAX_CHEAT_TOLERANCE}`;
+        badge.innerText = `Curang: ${currentExamCheatCount} / ${MAX_CHEAT_TOLERANCE}`;
     }
 }
 
@@ -7703,7 +8022,7 @@ function picuPelanggaranUjian(alasan) {
         return;
     }
 
-    // Jika masih < 3x pelanggaran: catat Curang ke server, beri peringatan, dan wajibkan fullscreen lagi tanpa mengunci mapel
+    // Jika masih < 5x curang: catat Curang ke server, beri peringatan, dan wajibkan fullscreen lagi tanpa mengunci mapel
     catatPelanggaranKeServerNonBlocking(alasan, currentExamCheatCount);
     const fsOverlay = document.getElementById('fullscreenGuardOverlay');
     if (fsOverlay && !isFullscreenActive()) {
@@ -7720,7 +8039,7 @@ function picuPelanggaranUjian(alasan) {
 ` +
                 `Sisa toleransi Anda: ${sisaToleransi}x lagi.
 ` +
-                `Jika mencapai ${MAX_CHEAT_TOLERANCE}x pelanggaran, ujian otomatis dihentikan dan mapel langsung TERKUNCI!`
+                `Jika curang mencapai/lebih dari ${MAX_CHEAT_TOLERANCE}x atau klik Selesai sudah ${MAX_FINISH_CLICK_TOLERANCE}x, mapel langsung [TERKUNCI]!`
             );
             if (isExamInProgress && !isFullscreenActive()) {
                 const ov = document.getElementById('fullscreenGuardOverlay');
@@ -7797,6 +8116,17 @@ async function autentikasiSiswa() {
         if (canFastEnter) {
             hideLoading();
             await tampilkanHalamanPilihUjianSiswa(s, true);
+            const nowLoginIso = getLocalIsoNow();
+            sesiLoginSiswa[s.username] = {
+                username: s.username,
+                deviceId: myDeviceId,
+                status: "Login Aktif",
+                nama: s.nama,
+                kelas: s.kelas,
+                mapel: "-",
+                updatedAt: nowLoginIso
+            };
+            simpanCacheAdminSesi(sesiLoginSiswa);
             setSesiToGAS({
                 username: s.username,
                 deviceId: myDeviceId,
@@ -7804,18 +8134,7 @@ async function autentikasiSiswa() {
                 nama: s.nama,
                 kelas: s.kelas,
                 mapel: "-",
-                updatedAt: getLocalIsoNow()
-            }).then(() => {
-                sesiLoginSiswa[s.username] = {
-                    username: s.username,
-                    deviceId: myDeviceId,
-                    status: "Login Aktif",
-                    nama: s.nama,
-                    kelas: s.kelas,
-                    mapel: "-",
-                    updatedAt: getLocalIsoNow()
-                };
-                simpanCacheAdminSesi(sesiLoginSiswa);
+                updatedAt: nowLoginIso
             }).catch(() => {});
             return;
         }
@@ -7931,8 +8250,8 @@ async function mulaiUjianPilihan() {
 
     showLoading("Memeriksa kunci mapel & memuat soal ujian...");
 
-    const sesiMap = await fetchSesiFromGAS(true);
-    const existingSesi = sesiMap[myUsername];
+    // Cek sesi yang sudah ada di memori/cache lokal saja saat mulai ujian (hemat kuota & hindari antrean 2000+ siswa di GAS)
+    let existingSesi = sesiLoginSiswa[myUsername] || null;
 
     if (existingSesi && existingSesi.deviceId && existingSesi.deviceId !== devId) {
         hideLoading();
@@ -7957,25 +8276,36 @@ async function mulaiUjianPilihan() {
     mapelSiswaLogin = mapel;
     namaUjianAktif = `${mapel.replace(/\s+/g, '_')}_${kelasSiswaLogin.replace(/\s+/g, '_')}`;
 
-    await Promise.all([
-        setSesiToGAS({
-            username: myUsername,
-            deviceId: devId,
-            status: "Sedang Ujian",
-            nama: namaSiswaLogin,
-            kelas: kelasSiswaLogin,
-            mapel: mapelSiswaLogin,
-            updatedAt: getLocalIsoNow()
-        }),
-        axios.post(GAS_URL, JSON.stringify({
-            action: "logLogin",
-            nama: namaSiswaLogin,
-            kelas: kelasSiswaLogin,
-            mapel: mapelSiswaLogin,
-            status: "Sedang Ujian",
-            nilai: "-"
-        })).catch(() => {})
-    ]);
+    const mulaiIso = getLocalIsoNow();
+    sesiLoginSiswa[myUsername] = {
+        username: myUsername,
+        deviceId: devId,
+        status: "Sedang Ujian",
+        nama: namaSiswaLogin,
+        kelas: kelasSiswaLogin,
+        mapel: mapelSiswaLogin,
+        updatedAt: mulaiIso
+    };
+    simpanCacheAdminSesi(sesiLoginSiswa);
+    // Kirim 1 request ringan ke GAS dengan jitter acak agar tidak menumpuk di LockService saat 2000+ siswa mulai serentak
+    const startJitterMs = 250 + Math.floor(Math.random() * 2400);
+    setTimeout(() => {
+        window.antrekanRequestGasSiswa(() =>
+            axios.post(GAS_URL, JSON.stringify({
+                action: "setSesi",
+                username: myUsername,
+                sesi: {
+                    username: myUsername,
+                    deviceId: devId,
+                    status: "Sedang Ujian",
+                    nama: namaSiswaLogin,
+                    kelas: kelasSiswaLogin,
+                    mapel: mapelSiswaLogin,
+                    updatedAt: mulaiIso
+                }
+            }), { timeout: 15000 })
+        ).catch(() => {});
+    }, startJitterMs);
 
     let allSoal = await fetchAllSoalFromGist({ mapel: mapelSiswaLogin, preferRaw: true });
     if(!allSoal || allSoal.length === 0) {
@@ -8143,11 +8473,66 @@ function simpanJawaban(idSoal, pilihan) {
     }
 }
 
+function getFinishClickKey(username, mapel) {
+    return `smantas_cbt_finish_clicks_${String(username || "").trim()}_${normStr(mapel || "")}`;
+}
+
+function getFinishClickCount(username, mapel) {
+    try {
+        const v = parseInt(localStorage.getItem(getFinishClickKey(username, mapel)) || "0", 10);
+        return isNaN(v) ? 0 : v;
+    } catch (e) {
+        return 0;
+    }
+}
+
+function setFinishClickCount(username, mapel, count) {
+    try {
+        const key = getFinishClickKey(username, mapel);
+        if (count <= 0) localStorage.removeItem(key);
+        else localStorage.setItem(key, String(count));
+    } catch (e) {}
+}
+
+function bukaKunciMapelLokal(username, mapelName = null) {
+    if (!username) return;
+    if (!mapelName) {
+        try {
+            localStorage.removeItem(getLockedMapelStorageKey(username));
+            Object.keys(localStorage).forEach(k => {
+                if (k.startsWith(`smantas_cbt_finish_clicks_${String(username).trim()}_`)) {
+                    localStorage.removeItem(k);
+                }
+            });
+        } catch (e) {}
+        return;
+    }
+    const target = normStr(mapelName);
+    const sisa = bacaLockedMapelLokal(username).filter(m => m !== target);
+    simpanLockedMapelLokal(username, sisa);
+    setFinishClickCount(username, mapelName, 0);
+}
+
 async function selesaiUjian(isCheating = false, cheatReason = "") {
     if (isSubmittingExam) return;
+
+    const unameSiswaCheck = currentSiswaObj ? currentSiswaObj.username : "";
+    let shouldLockSubject = true;
+    let finishClickNum = 0;
+
+    if (!isCheating) {
+        finishClickNum = getFinishClickCount(unameSiswaCheck, mapelSiswaLogin) + 1;
+        setFinishClickCount(unameSiswaCheck, mapelSiswaLogin, finishClickNum);
+        shouldLockSubject = finishClickNum >= MAX_FINISH_CLICK_TOLERANCE;
+    } else {
+        shouldLockSubject = currentExamCheatCount >= MAX_CHEAT_TOLERANCE;
+    }
+
     isSubmittingExam = true;
-    isExamInProgress = false;
-    stopExamTimer();
+    if (shouldLockSubject) {
+        isExamInProgress = false;
+        stopExamTimer();
+    }
 
     const btnSelesai = document.getElementById('btnSelesaiUjian');
     if (btnSelesai) btnSelesai.disabled = true;
@@ -8158,7 +8543,9 @@ async function selesaiUjian(isCheating = false, cheatReason = "") {
         if(jawabanSiswa[item.id] === kunciHuruf) benar++;
     });
     let nilaiAkhir = listSoal.length > 0 ? ((benar / listSoal.length) * 100).toFixed(2) : 0;
-    const statusLabel = isCheating ? formatPelanggaranRingkas(cheatReason) : "Selesai";
+    const statusLabel = isCheating
+        ? formatPelanggaranRingkas(cheatReason)
+        : (shouldLockSubject ? "Selesai (Terkunci 2x)" : `Selesai (Klik ${finishClickNum}/${MAX_FINISH_CLICK_TOLERANCE})`);
 
     showLoading(isCheating ? "Pelanggaran terdeteksi! Mengunci mapel & mengirim hasil..." : "Menyimpan hasil ujian...");
 
@@ -8166,16 +8553,20 @@ async function selesaiUjian(isCheating = false, cheatReason = "") {
     const devId = getOrCreateDeviceId();
 
     if (unameSiswa && mapelSiswaLogin) {
-        tandaiMapelTerkunciLokal(unameSiswa, mapelSiswaLogin);
-        bukaKunciMapelLokal(unameSiswa, mapelSiswaLogin);
-        try {
-            const uKey = `smantas_cbt_unlocked_mapel_${String(unameSiswa).trim()}`;
-            const curUnl = JSON.parse(localStorage.getItem(uKey) || "[]");
-            const filteredUnl = Array.isArray(curUnl)
-                ? curUnl.filter(x => normStr(x.mapel) !== normStr(mapelSiswaLogin))
-                : [];
-            localStorage.setItem(uKey, JSON.stringify(filteredUnl));
-        } catch (e) {}
+        if (shouldLockSubject) {
+            tandaiMapelTerkunciLokal(unameSiswa, mapelSiswaLogin);
+            try {
+                const uKey = `smantas_cbt_unlocked_mapel_${String(unameSiswa).trim()}`;
+                const curUnl = JSON.parse(localStorage.getItem(uKey) || "[]");
+                const filteredUnl = Array.isArray(curUnl)
+                    ? curUnl.filter(x => normStr(x.mapel) !== normStr(mapelSiswaLogin))
+                    : [];
+                localStorage.setItem(uKey, JSON.stringify(filteredUnl));
+            } catch (e) {}
+        } else {
+            const lockedArr = bacaLockedMapelLokal(unameSiswa).filter(m => m !== normStr(mapelSiswaLogin));
+            simpanLockedMapelLokal(unameSiswa, lockedArr);
+        }
     }
 
     const riwayatLogLama = ambilRiwayatStatusMapelLama(namaSiswaLogin, kelasSiswaLogin, mapelSiswaLogin, unameSiswa);
@@ -8228,6 +8619,8 @@ async function selesaiUjian(isCheating = false, cheatReason = "") {
     }
 
     const logPayloadObj = {
+        username: unameSiswa || "-",
+        nis: unameSiswa || "-",
         nama: namaSiswaLogin,
         kelas: kelasSiswaLogin,
         mapel: mapelSiswaLogin,
@@ -8260,22 +8653,29 @@ async function selesaiUjian(isCheating = false, cheatReason = "") {
         keluarFullscreenAman();
         hideLoading();
         if (isCheating) {
-            alert(`UJIAN DIHENTIKAN OTOMATIS (${statusLabel})!\n\nMata pelajaran "${mapelSiswaLogin}" telah DIKUNCI dan nilai sementara (${nilaiAkhir}) dikirim ke sistem. Hubungi Admin untuk membuka kunci mapel.`);
+            alert(`UJIAN DIHENTIKAN OTOMATIS (${statusLabel})!\n\nMata pelajaran "${mapelSiswaLogin}" telah [TERKUNCI] dan nilai sementara (${nilaiAkhir}) dikirim ke sistem. Hubungi Admin untuk mereset mapel.`);
+        } else if (shouldLockSubject) {
+            alert(`Klik Selesai ke-${finishClickNum} tercapai! Ujian Selesai! Nilai Anda: ${nilaiAkhir}\nMata pelajaran "${mapelSiswaLogin}" kini [TERKUNCI] hingga direset Admin.`);
         } else {
-            alert(`Ujian Selesai! Nilai Anda: ${nilaiAkhir}\nMata pelajaran "${mapelSiswaLogin}" kini terkunci.`);
+            alert(`Nilai sementara (${nilaiAkhir}) tersimpan (Klik Selesai ${finishClickNum}/${MAX_FINISH_CLICK_TOLERANCE}).\nMapel "${mapelSiswaLogin}" BELUM dikunci — jika Anda klik Selesai lagi (ke-${MAX_FINISH_CLICK_TOLERANCE}), mapel akan [TERKUNCI] hingga direset Admin.`);
         }
     } catch(e) {
-        keluarFullscreenAman();
+        if (shouldLockSubject) keluarFullscreenAman();
         hideLoading();
-        alert(`Ujian berakhir (${statusLabel}). Nilai: ${nilaiAkhir}. Data tersimpan di antrean perangkat dan akan otomatis dikirim ulang ke server.`);
+        alert(`Ujian (${statusLabel}). Nilai: ${nilaiAkhir}. Data tersimpan di antrean perangkat.`);
+    }
+
+    isSubmittingExam = false;
+    if (btnSelesai) btnSelesai.disabled = false;
+
+    if (!shouldLockSubject && isExamInProgress) {
+        return;
     }
 
     jawabanSiswa = {};
     listSoal = [];
     currentSoalIndex = 0;
     currentExamCheatCount = 0;
-    isSubmittingExam = false;
-    if (btnSelesai) btnSelesai.disabled = false;
 
     if (currentSiswaObj) {
         await tampilkanHalamanPilihUjianSiswa(currentSiswaObj, true);
@@ -8345,37 +8745,33 @@ function switchAdminTab(tabName) {
     document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.admin-view').forEach(v => v.classList.remove('active'));
     
-    if(tabName === 'monitoring') {
+    if(tabName === 'monitoring' || tabName === 'log') {
         document.querySelectorAll('.admin-tab-btn')[0].classList.add('active');
         document.getElementById('adminTabMonitoring').classList.add('active');
-        renderTabelSesiAktif();
+        renderTabelSiswaLogin();
         renderKotakUjianAktifMonitoring();
         updateTampilanTokenAdmin();
+        fetchLogLoginFromGAS(false).catch(() => {});
         fetchSesiFromGAS(true).catch(() => {});
         fetchTokenDariDrive(true).catch(() => {});
         cekRateLimitGistApi(true).catch(() => {});
-    } else if(tabName === 'log') {
-        document.querySelectorAll('.admin-tab-btn')[1].classList.add('active');
-        document.getElementById('adminTabLog').classList.add('active');
-        renderTabelSiswaLogin();
-        fetchLogLoginFromGAS().catch(() => {});
     } else if(tabName === 'ujian') {
-        document.querySelectorAll('.admin-tab-btn')[2].classList.add('active');
+        document.querySelectorAll('.admin-tab-btn')[1].classList.add('active');
         document.getElementById('adminTabUjian').classList.add('active');
         initDropdowns();
         renderTabelJadwal();
         updateLabelJp();
     } else if(tabName === 'master') {
-        document.querySelectorAll('.admin-tab-btn')[3].classList.add('active');
+        document.querySelectorAll('.admin-tab-btn')[2].classList.add('active');
         document.getElementById('adminTabMaster').classList.add('active');
         renderListMaster();
     } else if(tabName === 'siswa') {
-        document.querySelectorAll('.admin-tab-btn')[4].classList.add('active');
+        document.querySelectorAll('.admin-tab-btn')[3].classList.add('active');
         document.getElementById('adminTabSiswa').classList.add('active');
         initDropdowns();
         renderTabelDaftarSiswa();
     } else if(tabName === 'settings') {
-        document.querySelectorAll('.admin-tab-btn')[5].classList.add('active');
+        document.querySelectorAll('.admin-tab-btn')[4].classList.add('active');
         document.getElementById('adminTabSettings').classList.add('active');
         updateLabelJp();
         sinkronkanInputPengaturanToken();
@@ -8400,6 +8796,7 @@ function sinkronkanDropdownMapelLog() {
 
     const sortedMapel = Array.from(mapelSet).sort((a, b) => a.localeCompare(b, 'id'));
     let optionsHtml = `<option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>`;
+    optionsHtml += `<option value="__SEMUA__">Semua Mapel</option>`;
     sortedMapel.forEach(mp => {
         optionsHtml += `<option value="${encodeURIComponent(mp)}">${mp}</option>`;
     });
@@ -8428,21 +8825,80 @@ function gantiHalamanLog(newPage) {
     renderTabelSiswaLogin();
 }
 
-function renderTabelSiswaLogin() {
-    sinkronkanDropdownMapelLog();
-    let tbody = document.getElementById('tbodySiswaLogin');
-    if(!tbody) return;
+function cepatFilterLog(statusVal) {
+    const sel = document.getElementById('filterStatusLog');
+    if (sel) sel.value = statusVal || "";
+    pageLogAktif = 1;
+    renderTabelSiswaLogin();
+}
 
+function resetFilterLog() {
+    const inp = document.getElementById('inputCariNamaLog');
+    if (inp) inp.value = "";
+    const selSt = document.getElementById('filterStatusLog');
+    if (selSt) selSt.value = "";
+    const selMp = document.getElementById('filterMapelLog');
+    if (selMp) selMp.value = "__AKTIF__";
+    pageLogAktif = 1;
+    renderTabelSiswaLogin();
+}
+
+function buildStudentNameKelasMap() {
+    const map = new Map();
+    if (!Array.isArray(databaseSiswa)) return map;
+    for (let i = 0; i < databaseSiswa.length; i++) {
+        const s = databaseSiswa[i];
+        if (!s) continue;
+        const keyNK = `${normStr(s.nama)}||${normStr(s.kelas)}`;
+        const keyN = normStr(s.nama);
+        if (!map.has(keyNK)) map.set(keyNK, s);
+        if (keyN && !map.has(keyN)) map.set(keyN, s);
+    }
+    return map;
+}
+
+function cariAkunSiswaUntukLog(logRow, studentNameMap) {
+    if (!logRow) return null;
+    const rawUname = String(logRow.username || logRow.nis || "").trim();
+    if (rawUname) {
+        const byU = studentFastMap.get(rawUname.toLowerCase());
+        if (byU) return byU;
+        if (sesiLoginSiswa[rawUname]) return { username: rawUname, nama: logRow.nama, kelas: logRow.kelas };
+    }
+    const keyNK = `${normStr(logRow.nama)}||${normStr(logRow.kelas)}`;
+    if (studentNameMap && studentNameMap.has(keyNK)) return studentNameMap.get(keyNK);
+    const keyN = normStr(logRow.nama);
+    if (studentNameMap && studentNameMap.has(keyN)) return studentNameMap.get(keyN);
+
+    // Fallback cek di sesiLoginSiswa
+    const sesiKeys = Object.keys(sesiLoginSiswa || {});
+    for (let i = 0; i < sesiKeys.length; i++) {
+        const u = sesiKeys[i];
+        const s = sesiLoginSiswa[u];
+        if (s && normStr(s.nama) === keyN && (!logRow.kelas || normStr(s.kelas) === normStr(logRow.kelas))) {
+            return { username: u, nama: s.nama, kelas: s.kelas };
+        }
+    }
+    return null;
+}
+
+function getFilteredLogEntries() {
     const bersih = getLogsBersih();
     const selMapelVal = document.getElementById('filterMapelLog')?.value || "__AKTIF__";
+    const statusFilter = (document.getElementById('filterStatusLog')?.value || "").trim();
     const keyword = (document.getElementById('inputCariNamaLog')?.value || "").trim().toLowerCase();
 
     const activeMapelSet = selMapelVal === "__AKTIF__" ? getMapelJadwalAktifSaatIniSet() : null;
-    const chosenMapelNorm = (selMapelVal && selMapelVal !== "__AKTIF__")
+    const chosenMapelNorm = (selMapelVal && selMapelVal !== "__AKTIF__" && selMapelVal !== "__SEMUA__")
         ? normStr(decodeURIComponent(selMapelVal))
         : "";
 
     const indexed = [];
+    let totalAktifMapel = 0;
+    let countSedang = 0;
+    let countCurang = 0;
+    let countSelesai = 0;
+
     for (let idx = 0; idx < bersih.length; idx++) {
         const l = bersih[idx];
         const tsMs = getLogTimestampMs(l, idx + 1);
@@ -8454,7 +8910,19 @@ function renderTabelSiswaLogin() {
             if (normStr(l.mapel) !== chosenMapelNorm) continue;
         }
 
-        if (keyword && !String(l.nama || "").toLowerCase().includes(keyword)) continue;
+        totalAktifMapel++;
+        const stLow = String(l.status || "").toLowerCase();
+        if (stLow.includes("sedang ujian")) countSedang++;
+        if (stLow.includes("curang") || stLow.includes("terkunci")) countCurang++;
+        if (stLow.includes("selesai")) countSelesai++;
+
+        if (statusFilter && !cekCocokFilterStatusSesi(l.status || '', statusFilter)) continue;
+
+        if (keyword) {
+            const namaMatch = String(l.nama || "").toLowerCase().includes(keyword);
+            const nisMatch = String(l.username || l.nis || "").toLowerCase().includes(keyword);
+            if (!namaMatch && !nisMatch) continue;
+        }
 
         indexed.push({
             row: l,
@@ -8465,12 +8933,31 @@ function renderTabelSiswaLogin() {
     }
 
     indexed.sort((a, b) => b.tsMs - a.tsMs);
+    return { indexed, totalAktifMapel, countSedang, countCurang, countSelesai, selMapelVal };
+}
+
+function renderTabelSiswaLogin() {
+    updateGasRealtimeGauge();
+    sinkronkanDropdownMapelLog();
+    let tbody = document.getElementById('tbodySiswaLogin');
+    if(!tbody) return;
+
+    const { indexed, totalAktifMapel, countSedang, countCurang, countSelesai, selMapelVal } = getFilteredLogEntries();
+
+    const elAll = document.getElementById("rtCountLoginAll");
+    const elUjian = document.getElementById("rtCountSedangUjian");
+    const elCurang = document.getElementById("rtCountCurangTerkunci");
+    const elSelesai = document.getElementById("rtCountSelesai");
+    if (elAll) elAll.innerText = String(totalAktifMapel);
+    if (elUjian) elUjian.innerText = String(countSedang);
+    if (elCurang) elCurang.innerText = String(countCurang);
+    if (elSelesai) elSelesai.innerText = String(countSelesai);
 
     if(indexed.length === 0) {
         const msg = selMapelVal === "__AKTIF__"
             ? "Tidak ada log pada Mapel Aktif (Jadwal Sekarang)."
             : "Tidak ada data log pengerjaan & nilai yang cocok.";
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;">${msg}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;">${msg}</td></tr>`;
         renderPaginationControls('paginationLogBar', 0, 1, PAGE_SIZE_LOG, 'gantiHalamanLog');
         return;
     }
@@ -8480,22 +8967,34 @@ function renderTabelSiswaLogin() {
     if (pageLogAktif < 1) pageLogAktif = 1;
     const start = (pageLogAktif - 1) * PAGE_SIZE_LOG;
     const pageSlice = indexed.slice(start, start + PAGE_SIZE_LOG);
+    const studentNameMap = buildStudentNameKelasMap();
 
     const rowsHtml = new Array(pageSlice.length);
     for (let i = 0; i < pageSlice.length; i++) {
         const { row: l, origIndex, tsTampil } = pageSlice[i];
         const statusHtml = renderStatusBadgesHtml(l.status || '-');
         const nilaiTampil = (l.nilai !== undefined && l.nilai !== null && String(l.nilai).trim() !== "") ? `<b>${l.nilai}</b>` : "-";
+        const siswaObj = cariAkunSiswaUntukLog(l, studentNameMap);
+        const uname = siswaObj ? String(siswaObj.username || "").trim() : "";
+        const sesiInfo = uname ? sesiLoginSiswa[uname] : null;
+        const devLabel = sesiInfo && sesiInfo.deviceId ? ` (${sesiInfo.deviceId})` : "";
+        const btnResetPerangkat = uname
+            ? `<button type="button" onclick="resetPerangkatDariLog('${encodeURIComponent(uname)}', ${origIndex})" class="btn-reset-perangkat" title="Lepas kunci perangkat siswa${devLabel}">Reset-Perangkat</button>`
+            : `<button type="button" onclick="resetPerangkatDariLog('', ${origIndex})" class="btn-reset-perangkat" title="Lepas kunci perangkat siswa">Reset-Perangkat</button>`;
+
+        const nisTampil = uname || String(l.username || l.nis || '').trim() || '-';
         rowsHtml[i] = `<tr>
             <td style="font-family:monospace; font-size:10px; white-space:nowrap;">${tsTampil}</td>
-            <td>${l.nama || '-'}</td>
+            <td style="font-family:monospace; font-size:10.5px; font-weight:bold; white-space:nowrap;">${nisTampil}</td>
+            <td><b>${l.nama || '-'}</b>${devLabel ? `<br><span style="font-size:9.5px; color:#555; font-family:monospace;">${devLabel.trim()}</span>` : ''}</td>
             <td>${l.kelas || '-'}</td>
             <td>${l.mapel || '-'}</td>
             <td>${statusHtml}</td>
             <td>${nilaiTampil}</td>
             <td>
                 <div class="reset-aksi-group">
-                    <button type="button" onclick="resetMapelDariLog(${origIndex})" class="btn-reset-log" title="Reset status mapel siswa ini agar bisa mengerjakan ulang">Reset</button>
+                    <button type="button" onclick="resetMapelDariLog(${origIndex})" class="btn-reset-log" title="Reset status mapel siswa ini agar bisa mengerjakan ulang">Reset-Mapel</button>
+                    ${btnResetPerangkat}
                     ${String(l.status || '').toLowerCase().includes('sedang ujian') ? `<button type="button" onclick="tandaiLogSelesaiManual(${origIndex})" class="btn-sm btn-success" title="Tandai Selesai">Selesai</button>` : ''}
                     <button type="button" onclick="hapusBarisLogSpreadsheet(${origIndex})" class="btn-sm btn-danger">Hapus</button>
                 </div>
@@ -8507,6 +9006,84 @@ function renderTabelSiswaLogin() {
     renderPaginationControls('paginationLogBar', indexed.length, pageLogAktif, PAGE_SIZE_LOG, 'gantiHalamanLog');
 }
 
+async function resetPerangkatDariLog(usernameEnc, origIndex) {
+    let username = usernameEnc ? decodeURIComponent(usernameEnc).trim() : "";
+    const bersih = getLogsBersih();
+    const row = (origIndex >= 0 && origIndex < bersih.length) ? bersih[origIndex] : null;
+
+    if (!username && row) {
+        const studentNameMap = buildStudentNameKelasMap();
+        const found = cariAkunSiswaUntukLog(row, studentNameMap);
+        if (found && found.username) username = String(found.username).trim();
+    }
+
+    if (!username) {
+        alert(`Username / NIS untuk siswa "${row ? row.nama : '-'}" tidak ditemukan pada database siswa.`);
+        return;
+    }
+
+    const labelNama = row && row.nama ? `${row.nama} (${username})` : username;
+    if (!confirm(`Reset kunci perangkat untuk "${labelNama}"?
+Perangkat lama akan dilepas sehingga siswa dapat login kembali dari perangkat lain.`)) return;
+
+    delete sesiLoginSiswa[username];
+    simpanCacheAdminSesi(sesiLoginSiswa);
+    renderTabelSiswaLogin();
+
+    try {
+        await deleteSesiFromGAS(username);
+    } catch (e) {
+        console.warn("Gagal sinkron reset perangkat ke GAS:", e);
+    }
+}
+
+async function resetPerangkatMassalDariLog() {
+    const { indexed } = getFilteredLogEntries();
+    if (!indexed || indexed.length === 0) {
+        alert("Tidak ada baris siswa yang tampil pada filter saat ini.");
+        return;
+    }
+
+    const studentNameMap = buildStudentNameKelasMap();
+    const unameSet = new Set();
+    indexed.forEach(({ row }) => {
+        const found = cariAkunSiswaUntukLog(row, studentNameMap);
+        if (found && found.username) {
+            unameSet.add(String(found.username).trim());
+        }
+    });
+
+    const usernames = Array.from(unameSet);
+    if (usernames.length === 0) {
+        alert("Tidak ditemukan Username / NIS yang cocok pada daftar log tersaring.");
+        return;
+    }
+
+    if (!confirm(`Reset kunci perangkat untuk ${usernames.length} siswa yang tampil pada filter saat ini?
+Semua kunci perangkat mereka akan dilepas agar dapat login ulang.`)) return;
+
+    usernames.forEach(u => {
+        delete sesiLoginSiswa[u];
+    });
+    simpanCacheAdminSesi(sesiLoginSiswa);
+    renderTabelSiswaLogin();
+
+    showLoading(`Menyinkronkan reset perangkat (${usernames.length} siswa) ke GAS...`);
+    try {
+        await jalankanBatchParalel(usernames, 6, async (uname) => {
+            try {
+                await axios.post(GAS_URL, JSON.stringify({
+                    action: "resetSesi",
+                    username: uname
+                }));
+            } catch (e) {
+                console.warn(`Gagal resetSesi untuk ${uname}:`, e);
+            }
+        });
+    } finally {
+        hideLoading();
+    }
+}
 
 const PENDING_SUBMIT_STORAGE_KEY = "smantas_cbt_pending_submit_v1";
 
@@ -8546,44 +9123,54 @@ function hapusPendingSubmitExam(nama, kelas, mapel) {
 }
 
 async function kirimSubmitExamKeGAS(sesiObj, logObj, hasilObj) {
-    const bundleRes = await axios.post(GAS_URL, JSON.stringify({
-        action: "submitExamBundle",
-        sesi: sesiObj,
-        log: logObj,
-        hasil: hasilObj
-    }), { timeout: 20000 });
+    return window.antrekanRequestGasSiswa(async () => {
+        const payload = JSON.stringify({
+            action: "submitExamBundle",
+            sheetName: "DB_log_login_CBT",
+            sesi: sesiObj,
+            log: logObj,
+            hasil: hasilObj
+        });
 
-    if (bundleRes.data && bundleRes.data.status === "success") {
-        return bundleRes.data;
-    }
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                const bundleRes = await axios.post(GAS_URL, payload, { timeout: 22000 });
+                if (bundleRes.data && bundleRes.data.status === "success") {
+                    return bundleRes.data;
+                }
+                throw new Error(bundleRes.data?.message || "Respons GAS tidak sukses");
+            } catch (err) {
+                lastErr = err;
+                if (attempt === 0) {
+                    await new Promise(r => setTimeout(r, 350 + Math.floor(Math.random() * 650)));
+                }
+            }
+        }
 
-    // Fallback ke action individual di kode.gs jika bundle mengalami lock/timeout
-    const reqs = [];
-    if (sesiObj && sesiObj.username) {
-        reqs.push(axios.post(GAS_URL, JSON.stringify({
-            action: "setSesi",
-            username: sesiObj.username,
-            sesi: sesiObj
-        }), { timeout: 15000 }));
-    }
-    if (logObj) {
-        reqs.push(axios.post(GAS_URL, JSON.stringify({
-            action: "logLogin",
-            ...logObj
-        }), { timeout: 15000 }));
-    }
-    if (hasilObj) {
-        reqs.push(axios.post(GAS_URL, JSON.stringify({
-            action: "submitResult",
-            ...hasilObj
-        }), { timeout: 15000 }));
-    }
-    const results = await Promise.all(reqs);
-    const failed = results.find(r => !r.data || r.data.status !== "success");
-    if (failed) {
-        throw new Error(failed.data?.message || "Gagal menyimpan sebagian data ke GAS");
-    }
-    return { status: "success" };
+        // Fallback berurutan ringan (bukan Promise.all burst) agar tetap hemat koneksi simultan GAS
+        if (sesiObj && sesiObj.username) {
+            await axios.post(GAS_URL, JSON.stringify({
+                action: "setSesi",
+                username: sesiObj.username,
+                sesi: sesiObj
+            }), { timeout: 15000 });
+        }
+        if (logObj) {
+            await axios.post(GAS_URL, JSON.stringify({
+                action: "logLogin",
+                sheetName: "DB_log_login_CBT",
+                ...logObj
+            }), { timeout: 15000 });
+        }
+        if (hasilObj) {
+            await axios.post(GAS_URL, JSON.stringify({
+                action: "submitResult",
+                ...hasilObj
+            }), { timeout: 15000 });
+        }
+        return { status: "success" };
+    });
 }
 
 async function prosesAntreanPendingSubmitExam() {
@@ -8603,7 +9190,7 @@ async function prosesAntreanPendingSubmitExam() {
 async function sinkronkanStatusLogTertinggal() {
     showLoading("Memeriksa & menyinkronkan status log yang masih 'Sedang Ujian'...");
     try {
-        await Promise.all([fetchSesiFromGAS(true), fetchLogLoginFromGAS()]);
+        await Promise.all([fetchSesiFromGAS(true), fetchLogLoginFromGAS(true)]);
         const bersih = getLogsBersih();
         const sesiList = Object.values(sesiLoginSiswa || {});
         const kandidatPerbaikan = [];
@@ -8754,7 +9341,8 @@ async function tandaiLogSelesaiManual(origIndex) {
             nilai: nilaiVal
         }));
         if (res.data && res.data.status === "success") {
-            await fetchLogLoginFromGAS();
+            lastLogFetchMs = 0;
+            await fetchLogLoginFromGAS(true);
             hideLoading();
         } else {
             hideLoading();
@@ -8782,6 +9370,18 @@ function prefetchBackgroundDataOnce() {
         }
     }, 800);
 }
+
+
+setInterval(() => {
+    const isAdminVisible = document.getElementById('viewPanelAdmin')?.classList.contains('active');
+    const isMonVisible = document.getElementById('adminTabMonitoring')?.classList.contains('active');
+    if (isAdminVisible && isMonVisible && document.visibilityState === "visible") {
+        fetchLogLoginFromGAS(false).catch(() => {});
+        if (!isFetchingSesiGas) {
+            fetchSesiFromGAS(true).catch(() => {});
+        }
+    }
+}, 15000);
 
 window.onload = async function() {
     try {
@@ -8839,6 +9439,39 @@ window.onload = async function() {
     }
     prosesAntreanPendingSubmitExam().catch(() => {});
 };
+</script>
+
+<script>
+// ================= OPTIMASI RINGAN 2000+ SISWA SAAT MULAI & SELESAI UJIAN =================
+(function initHighConcurrency2000Helper() {
+    const MAX_CONCURRENT_STUDENT_GAS = 8;
+    let activeStudentGasRequests = 0;
+    const studentGasQueue = [];
+
+    window.antrekanRequestGasSiswa = function(fnTask) {
+        return new Promise((resolve, reject) => {
+            const runTask = () => {
+                activeStudentGasRequests++;
+                Promise.resolve()
+                    .then(fnTask)
+                    .then(resolve, reject)
+                    .finally(() => {
+                        activeStudentGasRequests = Math.max(0, activeStudentGasRequests - 1);
+                        if (studentGasQueue.length > 0) {
+                            const nextFn = studentGasQueue.shift();
+                            setTimeout(nextFn, 25 + Math.floor(Math.random() * 85));
+                        }
+                    });
+            };
+
+            if (activeStudentGasRequests < MAX_CONCURRENT_STUDENT_GAS) {
+                runTask();
+            } else {
+                studentGasQueue.push(runTask);
+            }
+        });
+    };
+})();
 </script>
 </body>
 </html>
