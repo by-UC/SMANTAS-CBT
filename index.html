@@ -186,6 +186,8 @@
         body.hacker-mode input[type="text"],
         body.hacker-mode input[type="password"],
         body.hacker-mode input[type="number"],
+        body.hacker-mode input[type="date"],
+        body.hacker-mode input[type="time"],
         body.hacker-mode input[type="datetime-local"],
         body.hacker-mode textarea,
         body.hacker-mode select {
@@ -760,7 +762,7 @@
 
         .form-group { margin-bottom: 6px; }
         label { display: block; font-weight: bold; margin-bottom: 2px; color: #444; font-size: 11.5px; }
-        input[type="text"], input[type="password"], input[type="number"], input[type="datetime-local"], textarea, select { 
+        input[type="text"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"], textarea, select { 
             width: 100%; padding: 5px 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; 
         }
         #nis, #passSiswa, #adminPassword {
@@ -813,6 +815,46 @@
         }
         .btn-role-toggle.admin-mode:hover {
             background: #5a6268;
+        }
+
+        /* SUB-TAB MONITORING AKUN (LOG CBT & SESION CBT) */
+        .mon-subtab-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #e9ecef;
+            padding: 2px;
+            border-radius: 5px;
+            border: 1px solid #ced4da;
+        }
+        .mon-subtab-btn {
+            width: auto !important;
+            padding: 3px 10px !important;
+            font-size: 11px !important;
+            font-weight: bold;
+            background: transparent;
+            color: #495057;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .mon-subtab-btn.active {
+            background: #008080;
+            color: #ffffff;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+        }
+        body.hacker-mode .mon-subtab-bar {
+            background: #0d1612 !important;
+            border-color: #244735 !important;
+        }
+        body.hacker-mode .mon-subtab-btn {
+            color: #7fb896 !important;
+        }
+        body.hacker-mode .mon-subtab-btn.active {
+            background: #1b4332 !important;
+            color: #86efac !important;
+            border: 1px solid #4ade80 !important;
         }
 
         /* Tab Navigation Admin */
@@ -1138,31 +1180,63 @@
             align-items: flex-end;
             flex-wrap: nowrap;
         }
-        .jadwal-time-row .time-col {
-            flex: 1 1 0;
-            min-width: 0;
+        .jadwal-time-row .date-col {
+            flex: 1 1 124px;
+            min-width: 112px;
+        }
+        .jadwal-time-row .jamke-col {
+            flex: 1 1 124px;
+            min-width: 112px;
+        }
+        .jadwal-time-row .clock-col {
+            flex: 0 0 84px;
+            min-width: 78px;
         }
         .jadwal-time-row .jp-inline-col {
-            flex: 0 0 76px;
-            min-width: 72px;
+            flex: 0 0 68px;
+            min-width: 64px;
         }
-        .jadwal-time-row input[type="datetime-local"] {
+        @media (max-width: 560px) {
+            .jadwal-time-row {
+                flex-wrap: wrap;
+            }
+        }
+        .jadwal-time-row input[type="date"],
+        .jadwal-time-row input[type="time"],
+        .jadwal-time-row select {
             padding: 5px 4px;
             font-size: 11px;
         }
         .jadwal-time-row input[type="number"] {
-            padding: 5px 6px;
+            padding: 5px 5px;
             font-size: 11.5px;
         }
+        .jam-ke-grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 5px;
+        }
+        .jam-ke-item-box label {
+            font-size: 10.5px;
+            margin-bottom: 2px;
+            color: #006666;
+        }
+        .jam-ke-item-box input[type="time"] {
+            padding: 4px 5px;
+            font-size: 11.5px;
+            font-family: monospace;
+            font-weight: bold;
+        }
         @media (max-width: 640px) {
-            .jadwal-time-row {
-                flex-wrap: wrap;
-            }
-            .jadwal-time-row .time-col {
-                flex: 1 1 100%;
-            }
+            .,
+            .jadwal-time-row .date-col,
+            .jadwal-time-row .clock-col,
             .jadwal-time-row .jp-inline-col {
-                flex: 1 1 100%;
+                flex: 1 1 46%;
+            }
+            .jam-ke-grid-5 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
 
@@ -2058,60 +2132,110 @@
             <div class="admin-card" style="margin-bottom:0;">
                 <div id="realtimeLoggedStudentsStrip" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; background:#eef7f7; border:1px solid #b8dddd; border-radius:5px; padding:4px 8px; margin-bottom:5px; font-size:11px;">
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <div class="mon-subtab-bar">
+                            <button type="button" id="btnSubTabLogCBT" class="mon-subtab-btn active" onclick="switchMonitoringSubTab('log')">Log CBT</button>
+                            <button type="button" id="btnSubTabSesionCBT" class="mon-subtab-btn" onclick="switchMonitoringSubTab('sesion')">Sesion CBT</button>
+                        </div>
                         <b style="color:#006666;">🟢 Siswa Tercatat: <span id="rtCountLoginAll">0</span></b>
                         <span>• Sedang Ujian: <b id="rtCountSedangUjian" style="color:#d97706;">0</b></span>
                         <span>• Curang/Terkunci: <b id="rtCountCurangTerkunci" style="color:#dc2626;">0</b></span>
                         <span>• Selesai: <b id="rtCountSelesai" style="color:#15803d;">0</b></span>
                     </div>
                     <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-                        <button type="button" onclick="cepatFilterLog('curang')" style="width:auto; padding:2px 7px; font-size:10px; background:#dc3545;">⚠ Curang</button>
-                        <button type="button" onclick="cepatFilterLog('sedang_ujian')" style="width:auto; padding:2px 7px; font-size:10px; background:#fd7e14;">⏳ Sedang Ujian</button>
-                        <button type="button" onclick="cepatFilterLog('selesai')" style="width:auto; padding:2px 7px; font-size:10px; background:#28a745;">✔ Selesai</button>
-                        <button type="button" onclick="cepatFilterLog('')" style="width:auto; padding:2px 7px; font-size:10px; background:#008080;">Semua Status</button>
+                        <button type="button" onclick="cepatFilterMonitoringAktif('curang')" style="width:auto; padding:2px 7px; font-size:10px; background:#dc3545;">⚠ Curang</button>
+                        <button type="button" onclick="cepatFilterMonitoringAktif('sedang_ujian')" style="width:auto; padding:2px 7px; font-size:10px; background:#fd7e14;">⏳ Sedang Ujian</button>
+                        <button type="button" onclick="cepatFilterMonitoringAktif('selesai')" style="width:auto; padding:2px 7px; font-size:10px; background:#28a745;">✔ Selesai</button>
+                        <button type="button" onclick="cepatFilterMonitoringAktif('')" style="width:auto; padding:2px 7px; font-size:10px; background:#008080;">Semua Status</button>
                     </div>
                 </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px;">
-                    <h4 style="margin: 0; color: #008080;">Log Pengerjaan & Nilai Siswa (DB_Log_login_CBT)</h4>
-                    <div style="display: flex; gap: 3px; align-items: center; flex-wrap: wrap;">
-                        <select id="filterMapelLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 155px; padding: 2.5px 6px; font-size: 10.5px;">
-                            <option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>
-                            <option value="__SEMUA__">Semua Mapel</option>
-                        </select>
-                        <select id="filterStatusLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 115px; padding: 2.5px 6px; font-size: 10.5px;">
-                            <option value="">Semua Status</option>
-                            <option value="curang">Curang</option>
-                            <option value="reset">Direset</option>
-                            <option value="sedang_ujian">Sedang Ujian</option>
-                            <option value="selesai">Selesai</option>
-                        </select>
-                        <input type="text" id="inputCariNamaLog" placeholder="Cari Nama / NIS..." oninput="debouncedCariLog()" style="width: 145px; padding: 2.5px 6px; font-size: 10.5px;">
-                        <button type="button" onclick="resetFilterLog()" style="width: auto; padding: 2.5px 6px; font-size: 10px; background: #6c757d;">Reset Filter</button>
-                        <button type="button" onclick="resetPerangkatMassalDariLog()" class="btn-bulk-reset-perangkat" title="Reset perangkat untuk semua siswa yang tampil pada filter saat ini">📱 Reset Perangkat (Filter)</button>
-                        <button type="button" onclick="sinkronkanStatusLogTertinggal()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #28a745;" title="Sinkronkan baris log 'Sedang Ujian' dengan status akhir di sheet Sesi">🔄 Sinkron</button>
-                        <button type="button" onclick="fetchLogLoginFromGAS(true)" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #17a2b8;">Refresh Log</button>
-                        <button type="button" onclick="hapusSemuaLogSpreadsheet()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #dc3545;">🗑️ Hapus Semua Log</button>
+
+                <!-- SUB-VIEW 1: LOG CBT -->
+                <div id="subViewLogCBT">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px;">
+                        <h4 style="margin: 0; color: #008080;">Log CBT</h4>
+                        <div style="display: flex; gap: 3px; align-items: center; flex-wrap: wrap;">
+                            <select id="filterMapelLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 155px; padding: 2.5px 6px; font-size: 10.5px;">
+                                <option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>
+                                <option value="__SEMUA__">Semua Mapel</option>
+                            </select>
+                            <select id="filterStatusLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 115px; padding: 2.5px 6px; font-size: 10.5px;">
+                                <option value="">Semua Status</option>
+                                <option value="curang">Curang</option>
+                                <option value="reset">Direset</option>
+                                <option value="sedang_ujian">Sedang Ujian</option>
+                                <option value="selesai">Selesai</option>
+                            </select>
+                            <input type="text" id="inputCariNamaLog" placeholder="Cari Nama / NIS..." oninput="debouncedCariLog()" style="width: 145px; padding: 2.5px 6px; font-size: 10.5px;">
+                            <button type="button" onclick="resetFilterLog()" style="width: auto; padding: 2.5px 6px; font-size: 10px; background: #6c757d;">Reset Filter</button>
+                            <button type="button" onclick="resetPerangkatMassalDariLog()" class="btn-bulk-reset-perangkat" title="Reset perangkat untuk semua siswa yang tampil pada filter saat ini">📱 Reset Perangkat (Filter)</button>
+                            <button type="button" onclick="sinkronkanStatusLogTertinggal()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #28a745;" title="Sinkronkan baris log 'Sedang Ujian' dengan status akhir di sheet Sesi">🔄 Sinkron</button>
+                            <button type="button" onclick="fetchLogLoginFromGAS(true)" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #17a2b8;">Refresh Log</button>
+                            <button type="button" onclick="hapusSemuaLogSpreadsheet()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #dc3545;">🗑️ Hapus Semua Log</button>
+                        </div>
                     </div>
+                    <div class="table-responsive">
+                        <table id="tabelSiswaLogin" class="compact-admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>NIS / Username</th>
+                                    <th>Nama</th>
+                                    <th>Kelas</th>
+                                    <th>Mata Pelajaran</th>
+                                    <th>Status</th>
+                                    <th>Nilai</th>
+                                    <th style="width: 225px;">Aksi (Reset Mapel / Perangkat)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodySiswaLogin">
+                                <tr><td colspan="8" style="text-align:center;">Memuat data log dari Spreadsheet...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="paginationLogBar" class="pagination-bar" style="display:none;"></div>
                 </div>
-                <div class="table-responsive">
-                    <table id="tabelSiswaLogin" class="compact-admin-table">
-                        <thead>
-                            <tr>
-                                <th>Timestamp</th>
-                                <th>NIS / Username</th>
-                                <th>Nama</th>
-                                <th>Kelas</th>
-                                <th>Mata Pelajaran</th>
-                                <th>Status</th>
-                                <th>Nilai</th>
-                                <th style="width: 225px;">Aksi (Reset Mapel / Perangkat)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbodySiswaLogin">
-                            <tr><td colspan="7" style="text-align:center;">Memuat data log dari Spreadsheet...</td></tr>
-                        </tbody>
-                    </table>
+
+                <!-- SUB-VIEW 2: SESION CBT (DB_Log_Login_CBT) -->
+                <div id="subViewSesionCBT" style="display:none;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; flex-wrap: wrap; gap: 4px;">
+                        <h4 style="margin: 0; color: #008080;">Kontrol Sesi Perangkat &amp; Reset Mapel / Perangkat Siswa (GAS)</h4>
+                        <div style="display: flex; gap: 3px; align-items: center; flex-wrap: wrap;">
+                            <select id="filterStatusSesi" onchange="pageSesiAktif=1; renderTabelSesiAktif()" style="width: auto; min-width: 118px; padding: 2.5px 6px; font-size: 10.5px;">
+                                <option value="">Semua Status</option>
+                                <option value="curang">Curang</option>
+                                <option value="reset">Direset</option>
+                                <option value="login_aktif">Login Aktif</option>
+                                <option value="sedang_ujian">Sedang Ujian</option>
+                                <option value="selesai">Selesai</option>
+                            </select>
+                            <input type="text" id="inputCariNamaSesi" placeholder="Cari berdasarkan Nama..." oninput="debouncedCariSesi()" style="width: 155px; padding: 2.5px 6px; font-size: 10.5px;">
+                            <button type="button" onclick="pageSesiAktif=1; renderTabelSesiAktif()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #008080;">Cari</button>
+                            <button type="button" onclick="resetCariNamaSesi()" style="width: auto; padding: 2.5px 6px; font-size: 10px; background: #6c757d;">Reset</button>
+                            <button type="button" onclick="fetchSesiFromGAS(false)" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #17a2b8;">Refresh Sesi</button>
+                            <div id="bulkFilterResetButtons" style="display:inline-flex; gap:3px; flex-wrap:wrap; align-items:center;"></div>
+                            <button type="button" onclick="hapusSemuaSesiGAS()" style="width: auto; padding: 2.5px 7px; font-size: 10px; background: #dc3545;">🗑️ Hapus Semua Sesi</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="tabelSesiAktif" class="compact-admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>NIS / Username</th>
+                                    <th>Nama Siswa</th>
+                                    <th>Kelas</th>
+                                    <th>Status Sesi</th>
+                                    <th>Perangkat</th>
+                                    <th>Aksi Reset</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodySesiAktif">
+                                <tr><td colspan="7" style="text-align:center;">Memuat data sesi dari DB_Log_Login_CBT...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="paginationSesiBar" class="pagination-bar" style="display:none;"></div>
                 </div>
-                <div id="paginationLogBar" class="pagination-bar" style="display:none;"></div>
             </div>
         </div>
 
@@ -2135,17 +2259,42 @@
                     </div>
 
                     <div class="jadwal-time-row form-group">
-                        <div class="time-col">
+                        <div class="jamke-col">
+                            <label>Jam Ke-:</label>
+                            <select id="pilihJamKeMulai" onchange="terapkanDefaultJamKeMulai()">
+                                <option value="">-- Manual --</option>
+                                <option value="1">Jam Ke-1</option>
+                                <option value="2">Jam Ke-2</option>
+                                <option value="3">Jam Ke-3</option>
+                                <option value="4">Jam Ke-4</option>
+                                <option value="5">Jam Ke-5</option>
+                            </select>
+                        </div>
+                        <div class="date-col">
                             <label>Waktu Mulai Ujian:</label>
-                            <input type="datetime-local" id="waktuMulai" onchange="hitungWaktuSelesaiOtomatis()">
+                            <input type="date" id="tanggalMulai" onchange="sinkronTanggalSelesaiDariMulai(); hitungWaktuSelesaiOtomatis();">
+                        </div>
+                        <div class="clock-col">
+                            <label>Jam Mulai:</label>
+                            <input type="time" id="jamMulai" onchange="hitungWaktuSelesaiOtomatis()">
                         </div>
                         <div class="jp-inline-col">
                             <label id="labelJumlahJp">JP (40m):</label>
                             <input type="number" id="jumlahJp" min="1" max="20" value="1" oninput="hitungWaktuSelesaiOtomatis()" onchange="hitungWaktuSelesaiOtomatis()">
                         </div>
-                        <div class="time-col">
-                            <label>Waktu Selesai (Bisa Edit):</label>
-                            <input type="datetime-local" id="waktuSelesai">
+                    </div>
+                    <div class="jadwal-time-row form-group">
+                        <div class="jamke-col" aria-hidden="true" style="visibility:hidden; pointer-events:none;">
+                            <label>&nbsp;</label>
+                            <input type="text" tabindex="-1" value="">
+                        </div>
+                        <div class="date-col">
+                            <label>Tanggal Selesai:</label>
+                            <input type="date" id="tanggalSelesai">
+                        </div>
+                        <div class="clock-col">
+                            <label>Jam Selesai:</label>
+                            <input type="time" id="jamSelesai">
                         </div>
                         <div class="jp-inline-col">
                             <label id="labelTimerUjian">Timer (m):</label>
@@ -2364,6 +2513,64 @@
                         </div>
                     </div>
                     <button onclick="ubahPasswordAdmin()" style="background: #17a2b8; padding: 6px 9px;">Simpan Password Baru</button>
+                </div>
+            </div>
+
+            <div class="row-flex" style="margin-bottom: 6px; align-items: stretch;">
+                <div class="admin-card" style="flex: 1.45; margin-bottom: 0; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
+                            <h4 style="margin: 0; color: #008080;">Pengaturan Default Jam Mulai Ujian (Jam Ke-1 s.d. 5 • WIB)</h4>
+                            <button type="button" onclick="simpanPengaturanJamKe()" style="width:auto; background:#008080; padding:4px 10px; font-size:11px;">Simpan Jam Ke-1 s.d. 5</button>
+                        </div>
+                        <div class="jam-ke-grid-5">
+                            <div class="jam-ke-item-box">
+                                <label>Jam Ke-1 (WIB):</label>
+                                <input type="time" id="settingJamKe1" value="06:30">
+                            </div>
+                            <div class="jam-ke-item-box">
+                                <label>Jam Ke-2 (WIB):</label>
+                                <input type="time" id="settingJamKe2" value="07:50">
+                            </div>
+                            <div class="jam-ke-item-box">
+                                <label>Jam Ke-3 (WIB):</label>
+                                <input type="time" id="settingJamKe3" value="09:10">
+                            </div>
+                            <div class="jam-ke-item-box">
+                                <label>Jam Ke-4 (WIB):</label>
+                                <input type="time" id="settingJamKe4" value="10:45">
+                            </div>
+                            <div class="jam-ke-item-box">
+                                <label>Jam Ke-5 (WIB):</label>
+                                <input type="time" id="settingJamKe5" value="12:30">
+                            </div>
+                        </div>
+                    </div>
+                    <small style="color: #666; display: block; font-size:10.5px;">Pilihan cepat <b>Jam Ke-</b> saat membuat jadwal ujian (Default Jam Ke-1: <b>06:30 WIB</b>).</small>
+                </div>
+
+                <div class="admin-card" style="flex: 1; margin-bottom: 0; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
+                            <h4 style="margin: 0; color: #008080;">Waktu Mulai Ujian (Tanggal)</h4>
+                            <button type="button" onclick="simpanPengaturanTanggalMulai()" style="width:auto; background:#008080; padding:4px 10px; font-size:11px;">Simpan Tanggal</button>
+                        </div>
+                        <div class="row-flex" style="margin-bottom: 4px; align-items: flex-end;">
+                            <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                                <label>Default Tanggal Mulai:</label>
+                                <select id="settingModeTanggalMulai" onchange="toggleInputTanggalMulaiCustom()" style="padding: 4px 6px; font-size: 11.5px;">
+                                    <option value="hari_ini">Hari Ini</option>
+                                    <option value="besok">Besok</option>
+                                    <option value="tanggal">Tanggal</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="boxSettingTanggalCustom" style="margin-bottom: 0; flex: 1; display: none;">
+                                <label>Pilih Tanggal:</label>
+                                <input type="date" id="settingTanggalMulaiCustom" style="padding: 4px 6px; font-size: 11.5px;">
+                            </div>
+                        </div>
+                    </div>
+                    <small style="color: #666; display: block; font-size:10.5px;">Otomatis mengisi kolom <b>Waktu Mulai Ujian</b> &amp; <b>Tanggal Selesai</b> di tab Daftar Ujian.</small>
                 </div>
             </div>
 
@@ -3257,10 +3464,21 @@ function renderPaginationControls(barId, totalItems, currentPage, pageSize, onPa
 }
 let daftarJadwalUjian = []; 
 let sesiLoginSiswa = {};
+const DEFAULT_JAM_KE_MAP = {
+    "1": "06:30",
+    "2": "07:50",
+    "3": "09:10",
+    "4": "10:45",
+    "5": "12:30"
+};
+
 let pengaturanCbt = {
     menitPerJp: 40,
     defaultTimerMenit: 60,
-    adminPasswordPlain: "admin123"
+    adminPasswordPlain: "admin123",
+    jamKeMap: { ...DEFAULT_JAM_KE_MAP },
+    modeTanggalMulai: "hari_ini",
+    tanggalMulaiCustom: ""
 };
 let logSiswaLogin = []; 
 let isAdminPassVisible = false;
@@ -4049,6 +4267,185 @@ async function simpanPengaturanJp() {
     alert(`Pengaturan berhasil disimpan! 1 JP = ${val} Menit | Default Timer = ${timerVal} Menit.`);
 }
 
+function getNormalizedJamKeMap() {
+    const saved = (pengaturanCbt && typeof pengaturanCbt.jamKeMap === "object" && pengaturanCbt.jamKeMap) ? pengaturanCbt.jamKeMap : {};
+    return {
+        "1": saved["1"] || DEFAULT_JAM_KE_MAP["1"],
+        "2": saved["2"] || DEFAULT_JAM_KE_MAP["2"],
+        "3": saved["3"] || DEFAULT_JAM_KE_MAP["3"],
+        "4": saved["4"] || DEFAULT_JAM_KE_MAP["4"],
+        "5": saved["5"] || DEFAULT_JAM_KE_MAP["5"]
+    };
+}
+
+function getTanggalIsoLokalOffset(daysOffset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + (parseInt(daysOffset, 10) || 0));
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function getDefaultTanggalMulaiTerpilih() {
+    const mode = (pengaturanCbt && pengaturanCbt.modeTanggalMulai) || "hari_ini";
+    if (mode === "besok") {
+        return getTanggalIsoLokalOffset(1);
+    }
+    if (mode === "tanggal") {
+        const custom = String(pengaturanCbt.tanggalMulaiCustom || "").trim();
+        return custom || getTanggalIsoLokalOffset(0);
+    }
+    return getTanggalIsoLokalOffset(0);
+}
+
+function toggleInputTanggalMulaiCustom() {
+    const sel = document.getElementById('settingModeTanggalMulai');
+    const box = document.getElementById('boxSettingTanggalCustom');
+    const inp = document.getElementById('settingTanggalMulaiCustom');
+    if (!sel || !box) return;
+    if (sel.value === "tanggal") {
+        box.style.display = "block";
+        if (inp && !inp.value) {
+            inp.value = String(pengaturanCbt.tanggalMulaiCustom || "").trim() || getTanggalIsoLokalOffset(0);
+        }
+    } else {
+        box.style.display = "none";
+    }
+}
+
+function sinkronkanInputPengaturanTanggalMulai() {
+    const sel = document.getElementById('settingModeTanggalMulai');
+    const inp = document.getElementById('settingTanggalMulaiCustom');
+    if (sel) {
+        sel.value = (pengaturanCbt && pengaturanCbt.modeTanggalMulai) || "hari_ini";
+    }
+    if (inp) {
+        inp.value = (pengaturanCbt && pengaturanCbt.tanggalMulaiCustom) || "";
+    }
+    toggleInputTanggalMulaiCustom();
+}
+
+async function simpanPengaturanTanggalMulai() {
+    const mode = document.getElementById('settingModeTanggalMulai')?.value || "hari_ini";
+    const customDate = (document.getElementById('settingTanggalMulaiCustom')?.value || "").trim();
+    if (mode === "tanggal" && !customDate) {
+        alert("Pilih tanggal terlebih dahulu!");
+        return;
+    }
+    showLoading("Menyimpan pengaturan default Waktu Mulai Ujian (Tanggal) ke Gist...");
+    pengaturanCbt.modeTanggalMulai = mode;
+    pengaturanCbt.tanggalMulaiCustom = mode === "tanggal" ? customDate : "";
+    await saveCbtDatabaseToGist();
+    sinkronkanInputPengaturanTanggalMulai();
+    terapkanDefaultTanggalMulaiJadwal(true);
+    hideLoading();
+    const labelMode = mode === "besok" ? "Besok" : (mode === "tanggal" ? `Tanggal (${customDate})` : "Hari Ini");
+    alert(`Pengaturan Waktu Mulai Ujian berhasil disimpan: ${labelMode}`);
+}
+
+function terapkanDefaultTanggalMulaiJadwal(forceOverwrite = false) {
+    const isEditing = Boolean(document.getElementById('editJadwalOrigIndices')?.value);
+    if (isEditing && !forceOverwrite) return;
+    const tglMulaiEl = document.getElementById('tanggalMulai');
+    const tglSelesaiEl = document.getElementById('tanggalSelesai');
+    const defaultTgl = getDefaultTanggalMulaiTerpilih();
+    if (tglMulaiEl && (forceOverwrite || !tglMulaiEl.value)) {
+        tglMulaiEl.value = defaultTgl;
+    }
+    if (tglSelesaiEl && (forceOverwrite || !tglSelesaiEl.value)) {
+        tglSelesaiEl.value = tglMulaiEl?.value || defaultTgl;
+    }
+    hitungWaktuSelesaiOtomatis();
+}
+
+function sinkronkanInputPengaturanJamKe() {
+    const map = getNormalizedJamKeMap();
+    for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById(`settingJamKe${i}`);
+        if (el) el.value = map[String(i)] || DEFAULT_JAM_KE_MAP[String(i)];
+    }
+    const selJamKe = document.getElementById('pilihJamKeMulai');
+    if (selJamKe) {
+        Array.from(selJamKe.options).forEach(opt => {
+            if (opt.value && map[opt.value]) {
+                opt.text = `Jam Ke-${opt.value} (${map[opt.value]})`;
+            }
+        });
+    }
+    sinkronkanInputPengaturanTanggalMulai();
+}
+
+async function simpanPengaturanJamKe() {
+    const updatedMap = {};
+    for (let i = 1; i <= 5; i++) {
+        const val = (document.getElementById(`settingJamKe${i}`)?.value || "").trim();
+        if (!val) {
+            alert(`Jam Ke-${i} wajib diisi!`);
+            return;
+        }
+        updatedMap[String(i)] = val;
+    }
+    showLoading("Menyimpan pengaturan Jam Ke-1 s.d. 5 ke Gist...");
+    pengaturanCbt.jamKeMap = updatedMap;
+    await saveCbtDatabaseToGist();
+    sinkronkanInputPengaturanJamKe();
+    terapkanDefaultJamKeMulai();
+    hideLoading();
+    alert("Pengaturan Jam Ke-1 s.d. 5 (WIB) berhasil disimpan!");
+}
+
+function terapkanDefaultJamKeMulai() {
+    const sel = document.getElementById('pilihJamKeMulai');
+    if (!sel || !sel.value) return;
+    const map = getNormalizedJamKeMap();
+    const jamDipilih = map[sel.value];
+    if (!jamDipilih) return;
+
+    const jamMulaiEl = document.getElementById('jamMulai');
+    if (jamMulaiEl) jamMulaiEl.value = jamDipilih;
+
+    const tglMulaiEl = document.getElementById('tanggalMulai');
+    if (tglMulaiEl && !tglMulaiEl.value) {
+        tglMulaiEl.value = getDefaultTanggalMulaiTerpilih();
+        sinkronTanggalSelesaiDariMulai();
+    }
+    hitungWaktuSelesaiOtomatis();
+}
+
+function sinkronTanggalSelesaiDariMulai() {
+    const tglMulai = document.getElementById('tanggalMulai')?.value || "";
+    const tglSelesaiEl = document.getElementById('tanggalSelesai');
+    if (tglMulai && tglSelesaiEl && !tglSelesaiEl.value) {
+        tglSelesaiEl.value = tglMulai;
+    }
+}
+
+function gabungTanggalDanJam(tglStr, jamStr) {
+    const t = String(tglStr || "").trim();
+    const j = String(jamStr || "").trim();
+    if (!t || !j) return "";
+    return `${t}T${j.slice(0, 5)}`;
+}
+
+function pisahTanggalDanJam(isoLocalStr) {
+    const raw = String(isoLocalStr || "").trim();
+    if (!raw) return { tanggal: "", jam: "" };
+    const parts = raw.split("T");
+    if (parts.length >= 2) {
+        return {
+            tanggal: parts[0],
+            jam: parts[1].slice(0, 5)
+        };
+    }
+    const spaceParts = raw.split(" ");
+    if (spaceParts.length >= 2) {
+        return {
+            tanggal: spaceParts[0],
+            jam: spaceParts[1].slice(0, 5)
+        };
+    }
+    return { tanggal: raw, jam: "" };
+}
+
 function updateLabelJp() {
     const m = pengaturanCbt.menitPerJp || 40;
     const t = pengaturanCbt.defaultTimerMenit || 60;
@@ -4067,10 +4464,13 @@ function updateLabelJp() {
     if (inpJadwalTimer && !isEditingJadwal) {
         inpJadwalTimer.value = t;
     }
+    sinkronkanInputPengaturanJamKe();
 }
 
 function hitungWaktuSelesaiOtomatis() {
-    const mulaiStr = document.getElementById('waktuMulai').value;
+    const tglMulai = document.getElementById('tanggalMulai')?.value || "";
+    const jamMulai = document.getElementById('jamMulai')?.value || "";
+    const mulaiStr = gabungTanggalDanJam(tglMulai, jamMulai);
     const jp = parseInt(document.getElementById('jumlahJp').value, 10);
     const menitPerJp = parseInt(pengaturanCbt.menitPerJp, 10) || 40;
 
@@ -4083,8 +4483,13 @@ function hitungWaktuSelesaiOtomatis() {
     const endDate = new Date(startDate.getTime() + totalMenit * 60000);
 
     const pad = (n) => String(n).padStart(2, '0');
-    const formattedEnd = `${endDate.getFullYear()}-${pad(endDate.getMonth() + 1)}-${pad(endDate.getDate())}T${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
-    document.getElementById('waktuSelesai').value = formattedEnd;
+    const formattedEndDate = `${endDate.getFullYear()}-${pad(endDate.getMonth() + 1)}-${pad(endDate.getDate())}`;
+    const formattedEndTime = `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+
+    const tglSelesaiEl = document.getElementById('tanggalSelesai');
+    const jamSelesaiEl = document.getElementById('jamSelesai');
+    if (tglSelesaiEl) tglSelesaiEl.value = formattedEndDate;
+    if (jamSelesaiEl) jamSelesaiEl.value = formattedEndTime;
 }
 
 function formatCountdownJamMenitDetik(totalSec) {
@@ -4622,44 +5027,57 @@ function normalisasiSesiDariGAS(rawData) {
     const map = {};
     if (!rawData) return map;
 
+    // Jika GAS mengembalikan struktur bersarang { data: [...] } atau { sesi: {...} }
+    if (!Array.isArray(rawData) && typeof rawData === "object") {
+        if (Array.isArray(rawData.data)) rawData = rawData.data;
+        else if (rawData.sesi && typeof rawData.sesi === "object") rawData = rawData.sesi;
+    }
+
+    const extractObj = (item, fallbackKey, idx) => {
+        if (!item || typeof item !== "object") return;
+        const uname = String(
+            item.username ?? item.Username ?? item.nis ?? item.NIS ?? item.user ?? fallbackKey ?? ""
+        ).trim();
+        if (!uname || uname.toLowerCase() === "username" || uname.toLowerCase() === "nis") return;
+
+        const tsVal =
+            item.updaetdAt ?? item.UpdaetdAt ?? item.updatedAt ?? item.UpdatedAt ??
+            item.UpdateAt ?? item.updateAt ?? item.timestamp ?? item.Timestamp ?? item.waktu ?? "";
+        const stVal = String(item.status ?? item.Status ?? "").trim() || "Login Aktif";
+        const devVal = String(item.deviceId ?? item.DeviceId ?? item.perangkat ?? item.Perangkat ?? "").trim();
+        const namaVal = String(item.nama ?? item.Nama ?? "").trim();
+        const kelasVal = String(item.kelas ?? item.Kelas ?? "").trim();
+        const mapelVal = String(item.mapel ?? item.Mapel ?? "-").trim() || "-";
+
+        const existing = map[uname];
+        if (existing) {
+            const oldMs = getSesiUpdatedAtMs(existing, existing._rowOrder || 0);
+            const newMs = parseTimestampFlexibleMs(tsVal) || (idx + 1);
+            if (newMs < oldMs) return;
+        }
+
+        map[uname] = {
+            username: uname,
+            deviceId: devVal,
+            status: stVal,
+            nama: namaVal,
+            kelas: kelasVal,
+            mapel: mapelVal,
+            updaetdAt: tsVal,
+            updatedAt: tsVal,
+            _rowOrder: idx
+        };
+    };
+
     if (Array.isArray(rawData)) {
-        rawData.forEach((item, idx) => {
-            if (!item) return;
-            const uname = String(item.username || item.nis || "").trim();
-            if (uname) {
-                map[uname] = {
-                    username: uname,
-                    deviceId: item.deviceId || item.perangkat || "",
-                    status: item.status || "Login Aktif",
-                    nama: item.nama || "",
-                    kelas: item.kelas || "",
-                    mapel: item.mapel || "-",
-                    updaetdAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    updatedAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    _rowOrder: idx
-                };
-            }
-        });
-    } else if (typeof rawData === 'object') {
-        Object.keys(rawData).forEach((key, idx) => {
-            const item = rawData[key];
-            if (item && typeof item === 'object') {
-                const uname = String(item.username || key || "").trim();
-                if (uname) {
-                    map[uname] = {
-                        username: uname,
-                        deviceId: item.deviceId || item.perangkat || "",
-                        status: item.status || "Login Aktif",
-                        nama: item.nama || "",
-                        kelas: item.kelas || "",
-                        mapel: item.mapel || "-",
-                        updaetdAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                    updatedAt: item.updaetdAt || item.UpdaetdAt || item.updatedAt || item.UpdatedAt || item.UpdateAt || item.updateAt || item.timestamp || item.Timestamp || "",
-                        _rowOrder: idx
-                    };
-                }
-            }
-        });
+        for (let idx = 0; idx < rawData.length; idx++) {
+            extractObj(rawData[idx], "", idx);
+        }
+    } else if (typeof rawData === "object") {
+        const keys = Object.keys(rawData);
+        for (let idx = 0; idx < keys.length; idx++) {
+            extractObj(rawData[keys[idx]], keys[idx], idx);
+        }
     }
     return map;
 }
@@ -4694,7 +5112,10 @@ function bacaCacheAdminLog() {
 }
 
 let isFetchingSesiGas = false;
-async function fetchSesiFromGAS(silent = false) {
+let lastSesiFetchMs = 0;
+const SESI_FETCH_COOLDOWN_MS = 4000;
+
+async function fetchSesiFromGAS(silent = false, forceFresh = false) {
     if (Object.keys(sesiLoginSiswa).length === 0) {
         const cached = bacaCacheAdminSesi();
         if (cached && Object.keys(cached).length > 0) {
@@ -4702,56 +5123,171 @@ async function fetchSesiFromGAS(silent = false) {
             renderTabelSesiAktif();
         }
     }
+    const nowCheck = Date.now();
+    if (!forceFresh && silent && lastSesiFetchMs > 0 && (nowCheck - lastSesiFetchMs) < SESI_FETCH_COOLDOWN_MS) {
+        return sesiLoginSiswa;
+    }
     if (isFetchingSesiGas) return sesiLoginSiswa;
     isFetchingSesiGas = true;
+    lastSesiFetchMs = nowCheck;
+
+    const extractSesiPayload = (dataObj) => {
+        if (!dataObj) return null;
+        if (dataObj.status === "success" && dataObj.data !== undefined) return dataObj.data;
+        if (Array.isArray(dataObj)) return dataObj;
+        if (dataObj.sesi && typeof dataObj.sesi === "object") return dataObj.sesi;
+        return null;
+    };
+
     try {
-        const res = await axios.post(`${GAS_URL}?t=${Date.now()}`, JSON.stringify({ action: "getSesi", _ts: Date.now() }), { timeout: 15000 });
-        if (res.data && res.data.status === "success") {
-            const freshMap = normalisasiSesiDariGAS(res.data.data);
-            // Gabungkan dengan entri lokal yang baru saja di-set dalam 12 detik terakhir jika GAS belum sempat flush
-            const nowMs = Date.now();
-            Object.keys(sesiLoginSiswa || {}).forEach(u => {
-                const loc = sesiLoginSiswa[u];
-                const locMs = parseTimestampFlexibleMs(loc?.updatedAt || loc?.updaetdAt || "");
-                if (!freshMap[u] && locMs > 0 && (nowMs - locMs) < 12000) {
-                    freshMap[u] = loc;
-                }
-            });
-            sesiLoginSiswa = freshMap;
-            simpanCacheAdminSesi(sesiLoginSiswa);
+        // Coba sheet "Sesi" (standar setSesi) dan fallback ke "DB_Log_Login_CBT" bila kosong
+        let rawPayload = null;
+        try {
+            const resMain = await axios.post(
+                `${GAS_URL}?t=${Date.now()}`,
+                JSON.stringify({ action: "getSesi", _ts: Date.now() }),
+                { timeout: 14000 }
+            );
+            rawPayload = extractSesiPayload(resMain.data);
+        } catch (errPrimary) {
+            if (!silent) console.warn("Primary getSesi gagal, mencoba fallback:", errPrimary.message);
         }
+
+        let freshMap = normalisasiSesiDariGAS(rawPayload);
+
+        // Jika hasil kosong, cek apakah GAS menyimpan sesi di sheet DB_Log_Login_CBT
+        if (Object.keys(freshMap).length === 0) {
+            try {
+                const resAlt = await axios.post(
+                    `${GAS_URL}?t=${Date.now()}`,
+                    JSON.stringify({ action: "getSesi", sheetName: "DB_Log_Login_CBT", _ts: Date.now() }),
+                    { timeout: 14000 }
+                );
+                const altPayload = extractSesiPayload(resAlt.data);
+                const altMap = normalisasiSesiDariGAS(altPayload);
+                if (Object.keys(altMap).length > 0) {
+                    freshMap = altMap;
+                }
+            } catch (eAlt) {}
+        }
+
+        // Gabungkan dengan entri lokal yang baru saja di-set dalam 20 detik terakhir agar tidak hilang saat GAS belum flush
+        const nowMs = Date.now();
+        Object.keys(sesiLoginSiswa || {}).forEach(u => {
+            const loc = sesiLoginSiswa[u];
+            const locMs = parseTimestampFlexibleMs(loc?.updatedAt || loc?.updaetdAt || "");
+            if (!freshMap[u] && locMs > 0 && (nowMs - locMs) < 20000) {
+                freshMap[u] = loc;
+            }
+        });
+
+        sesiLoginSiswa = freshMap;
+        simpanCacheAdminSesi(sesiLoginSiswa);
     } catch (e) {
         if (!silent) console.error("Gagal mengambil data sesi dari GAS:", e);
     } finally {
         isFetchingSesiGas = false;
     }
-    renderTabelSiswaLogin();
+    if (activeMonitoringSubTab === 'log') {
+        renderTabelSiswaLogin();
+    }
+    renderTabelSesiAktif();
     return sesiLoginSiswa;
 }
 
-async function setSesiToGAS(sesiObj) {
+const PENDING_SESI_QUEUE_KEY = "smantas_cbt_pending_sesi_v1";
+
+function simpanPendingSesiLokal(sesiObj) {
+    try {
+        localStorage.setItem(PENDING_SESI_QUEUE_KEY, JSON.stringify({
+            sesi: sesiObj,
+            savedAt: Date.now()
+        }));
+    } catch (e) {}
+}
+
+function hapusPendingSesiLokal() {
+    try { localStorage.removeItem(PENDING_SESI_QUEUE_KEY); } catch (e) {}
+}
+
+async function prosesPendingSesiTertunda() {
+    try {
+        const raw = localStorage.getItem(PENDING_SESI_QUEUE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.sesi || !parsed.sesi.username) return;
+        // Abaikan jika sudah lebih dari 3 jam
+        if (Date.now() - (parsed.savedAt || 0) > 3 * 3600 * 1000) {
+            hapusPendingSesiLokal();
+            return;
+        }
+        await setSesiToGAS(parsed.sesi, { immediate: false, skipQueue: false });
+    } catch (e) {}
+}
+
+async function setSesiToGAS(sesiObj, opts = {}) {
     const uname = String(sesiObj.username || "").trim();
     if (!uname) return null;
 
-    sesiLoginSiswa[uname] = {
+    const nowIso = sesiObj.updatedAt || getLocalIsoNow();
+    const recordObj = {
         username: uname,
+        nis: uname,
         deviceId: sesiObj.deviceId || "",
+        perangkat: sesiObj.deviceId || "",
         status: sesiObj.status || "Login Aktif",
         nama: sesiObj.nama || "",
         kelas: sesiObj.kelas || "",
         mapel: sesiObj.mapel || "-",
-        updatedAt: sesiObj.updatedAt || getLocalIsoNow()
+        updatedAt: nowIso,
+        updaetdAt: nowIso,
+        timestamp: nowIso
+    };
+
+    sesiLoginSiswa[uname] = recordObj;
+    simpanCacheAdminSesi(sesiLoginSiswa);
+    simpanPendingSesiLokal(recordObj);
+
+    const execPost = async () => {
+        const payloadStr = JSON.stringify({
+            action: "setSesi",
+            username: uname,
+            nis: uname,
+            nama: recordObj.nama,
+            kelas: recordObj.kelas,
+            mapel: recordObj.mapel,
+            status: recordObj.status,
+            deviceId: recordObj.deviceId,
+            updatedAt: nowIso,
+            sesi: recordObj
+        });
+
+        let lastErr = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                const res = await axios.post(GAS_URL, payloadStr, { timeout: 15000 });
+                if (res.data && res.data.status === "success") {
+                    hapusPendingSesiLokal();
+                    return res.data;
+                }
+                throw new Error(res.data?.message || "Respons setSesi tidak sukses");
+            } catch (err) {
+                lastErr = err;
+                if (attempt === 0) {
+                    await new Promise(r => setTimeout(r, 300 + Math.floor(Math.random() * 700)));
+                }
+            }
+        }
+        throw lastErr;
     };
 
     try {
-        const res = await axios.post(GAS_URL, JSON.stringify({
-            action: "setSesi",
-            username: uname,
-            sesi: sesiLoginSiswa[uname]
-        }));
-        return res.data;
+        if (!opts.skipQueue && typeof window.antrekanRequestGasSiswa === "function") {
+            return await window.antrekanRequestGasSiswa(execPost);
+        }
+        return await execPost();
     } catch (e) {
-        console.error("Gagal menyimpan sesi ke GAS:", e);
+        console.warn("Gagal menyimpan sesi ke GAS (tersimpan di antrean retry):", e.message);
         return null;
     }
 }
@@ -5512,6 +6048,7 @@ function cepatFilterSesi(statusVal) {
 }
 
 function updateRealtimeLoggedStudentsSummary() {
+    if (activeMonitoringSubTab !== 'sesion') return;
     const keys = Object.keys(sesiLoginSiswa || {});
     let totalLogin = 0;
     let sedangUjian = 0;
@@ -7151,9 +7688,14 @@ function batalEditJadwal() {
     document.querySelectorAll('input[name="kelasCheck"]').forEach(cb => cb.checked = false);
     document.querySelectorAll('.btn-pilih-baris').forEach(btn => btn.classList.remove('active-all'));
 
-    document.getElementById('waktuMulai').value = "";
+    const selJamKe = document.getElementById('pilihJamKeMulai');
+    if (selJamKe) selJamKe.value = "";
+    const defaultTgl = getDefaultTanggalMulaiTerpilih();
+    document.getElementById('tanggalMulai').value = defaultTgl;
+    document.getElementById('jamMulai').value = "";
     document.getElementById('jumlahJp').value = "1";
-    document.getElementById('waktuSelesai').value = "";
+    document.getElementById('tanggalSelesai').value = defaultTgl;
+    document.getElementById('jamSelesai').value = "";
     document.getElementById('timerMenit').value = pengaturanCbt.defaultTimerMenit || 60;
     document.getElementById('fileSoalAny').value = "";
     document.getElementById('soalBatchText').value = "";
@@ -7188,9 +7730,19 @@ async function editJadwalKelompok(mapel, kelasListStr, indicesStr) {
         if (!isNaN(rIdx)) sinkronkanTombolPilihBaris(rIdx);
     });
 
-    document.getElementById('waktuMulai').value = firstJadwal.mulai || "";
+    const mulaiParts = pisahTanggalDanJam(firstJadwal.mulai || "");
+    const selesaiParts = pisahTanggalDanJam(firstJadwal.selesai || "");
+    document.getElementById('tanggalMulai').value = mulaiParts.tanggal;
+    document.getElementById('jamMulai').value = mulaiParts.jam;
+    const selJamKe = document.getElementById('pilihJamKeMulai');
+    if (selJamKe) {
+        const jamMap = getNormalizedJamKeMap();
+        const foundKe = Object.keys(jamMap).find(k => jamMap[k] === mulaiParts.jam) || "";
+        selJamKe.value = foundKe;
+    }
     document.getElementById('jumlahJp').value = firstJadwal.jp || 1;
-    document.getElementById('waktuSelesai').value = firstJadwal.selesai || "";
+    document.getElementById('tanggalSelesai').value = selesaiParts.tanggal;
+    document.getElementById('jamSelesai').value = selesaiParts.jam;
     document.getElementById('timerMenit').value = firstJadwal.timerMenit || pengaturanCbt.defaultTimerMenit || 60;
 
     document.getElementById('editJadwalOrigIndices').value = indicesStr;
@@ -7243,9 +7795,13 @@ async function simpanJadwalDanSoal() {
     let kelasCheckboxes = Array.from(document.querySelectorAll('input[name="kelasCheck"]:checked'));
     let kelasDipilih = kelasCheckboxes.map(cb => cb.value);
 
-    let mulai = document.getElementById('waktuMulai').value;
+    let tglMulai = document.getElementById('tanggalMulai').value;
+    let jamMulai = document.getElementById('jamMulai').value;
+    let mulai = gabungTanggalDanJam(tglMulai, jamMulai);
     let jp = parseInt(document.getElementById('jumlahJp').value, 10) || 1;
-    let selesai = document.getElementById('waktuSelesai').value;
+    let tglSelesai = document.getElementById('tanggalSelesai').value;
+    let jamSelesai = document.getElementById('jamSelesai').value;
+    let selesai = gabungTanggalDanJam(tglSelesai, jamSelesai);
     let timerMenit = parseInt(document.getElementById('timerMenit').value, 10) || (pengaturanCbt.defaultTimerMenit || 60);
     let rawBatch = document.getElementById('soalBatchText').value.trim();
 
@@ -8101,7 +8657,7 @@ async function autentikasiSiswa() {
     let passInput = document.getElementById('passSiswa').value.trim();
     if(!nisInput || !passInput) { alert("Masukkan Username / NIS dan Password!"); return; }
 
-    showLoading("Memeriksa akun & sesi perangkat...");
+    showLoading("Memeriksa akun & mendaftarkan sesi...");
 
     const localSession = bacaSesiSiswaLokal();
     const myDeviceId = getOrCreateDeviceId();
@@ -8114,10 +8670,8 @@ async function autentikasiSiswa() {
             (!sesiLoginSiswa[s.username] || !sesiLoginSiswa[s.username].deviceId || sesiLoginSiswa[s.username].deviceId === myDeviceId);
 
         if (canFastEnter) {
-            hideLoading();
-            await tampilkanHalamanPilihUjianSiswa(s, true);
             const nowLoginIso = getLocalIsoNow();
-            sesiLoginSiswa[s.username] = {
+            const loginSesiPayload = {
                 username: s.username,
                 deviceId: myDeviceId,
                 status: "Login Aktif",
@@ -8126,16 +8680,10 @@ async function autentikasiSiswa() {
                 mapel: "-",
                 updatedAt: nowLoginIso
             };
-            simpanCacheAdminSesi(sesiLoginSiswa);
-            setSesiToGAS({
-                username: s.username,
-                deviceId: myDeviceId,
-                status: "Login Aktif",
-                nama: s.nama,
-                kelas: s.kelas,
-                mapel: "-",
-                updatedAt: nowLoginIso
-            }).catch(() => {});
+            // Segera kirim pendaftaran sesi ke GAS (non-blocking agar siswa langsung masuk tanpa tunggu)
+            setSesiToGAS(loginSesiPayload).catch(() => {});
+            hideLoading();
+            await tampilkanHalamanPilihUjianSiswa(s, true);
             return;
         }
     }
@@ -8154,8 +8702,12 @@ async function autentikasiSiswa() {
         return;
     }
 
-    const sesiMap = await fetchSesiFromGAS(true);
-    const existingSesi = sesiMap[s.username];
+    // Cek bentrok perangkat secara ringan dari sesi lokal/server hanya bila diperlukan
+    let existingSesi = sesiLoginSiswa[s.username] || null;
+    if (!existingSesi) {
+        const sesiMap = await fetchSesiFromGAS(true, false);
+        existingSesi = sesiMap[s.username] || null;
+    }
 
     if (existingSesi && existingSesi.deviceId && existingSesi.deviceId !== myDeviceId) {
         hideLoading();
@@ -8167,15 +8719,17 @@ async function autentikasiSiswa() {
         return;
     }
 
-    await setSesiToGAS({
+    const nowLoginIso = getLocalIsoNow();
+    // Langsung daftarkan sesi ke GAS segera saat login berhasil agar langsung muncul di Sesion CBT Admin
+    setSesiToGAS({
         username: s.username,
         deviceId: myDeviceId,
         status: "Login Aktif",
         nama: s.nama,
         kelas: s.kelas,
         mapel: "-",
-        updatedAt: getLocalIsoNow()
-    });
+        updatedAt: nowLoginIso
+    }).catch(() => {});
 
     hideLoading();
     await tampilkanHalamanPilihUjianSiswa(s, false);
@@ -8287,25 +8841,16 @@ async function mulaiUjianPilihan() {
         updatedAt: mulaiIso
     };
     simpanCacheAdminSesi(sesiLoginSiswa);
-    // Kirim 1 request ringan ke GAS dengan jitter acak agar tidak menumpuk di LockService saat 2000+ siswa mulai serentak
-    const startJitterMs = 250 + Math.floor(Math.random() * 2400);
-    setTimeout(() => {
-        window.antrekanRequestGasSiswa(() =>
-            axios.post(GAS_URL, JSON.stringify({
-                action: "setSesi",
-                username: myUsername,
-                sesi: {
-                    username: myUsername,
-                    deviceId: devId,
-                    status: "Sedang Ujian",
-                    nama: namaSiswaLogin,
-                    kelas: kelasSiswaLogin,
-                    mapel: mapelSiswaLogin,
-                    updatedAt: mulaiIso
-                }
-            }), { timeout: 15000 })
-        ).catch(() => {});
-    }, startJitterMs);
+    // Segera kirim status "Sedang Ujian" melalui antrean terkendali agar cepat tampil di Sesion CBT tanpa membebani GAS
+    setSesiToGAS({
+        username: myUsername,
+        deviceId: devId,
+        status: "Sedang Ujian",
+        nama: namaSiswaLogin,
+        kelas: kelasSiswaLogin,
+        mapel: mapelSiswaLogin,
+        updatedAt: mulaiIso
+    }).catch(() => {});
 
     let allSoal = await fetchAllSoalFromGist({ mapel: mapelSiswaLogin, preferRaw: true });
     if(!allSoal || allSoal.length === 0) {
@@ -8749,6 +9294,7 @@ function switchAdminTab(tabName) {
         document.querySelectorAll('.admin-tab-btn')[0].classList.add('active');
         document.getElementById('adminTabMonitoring').classList.add('active');
         renderTabelSiswaLogin();
+        renderTabelSesiAktif();
         renderKotakUjianAktifMonitoring();
         updateTampilanTokenAdmin();
         fetchLogLoginFromGAS(false).catch(() => {});
@@ -8761,6 +9307,7 @@ function switchAdminTab(tabName) {
         initDropdowns();
         renderTabelJadwal();
         updateLabelJp();
+        terapkanDefaultTanggalMulaiJadwal(false);
     } else if(tabName === 'master') {
         document.querySelectorAll('.admin-tab-btn')[2].classList.add('active');
         document.getElementById('adminTabMaster').classList.add('active');
@@ -8774,6 +9321,7 @@ function switchAdminTab(tabName) {
         document.querySelectorAll('.admin-tab-btn')[4].classList.add('active');
         document.getElementById('adminTabSettings').classList.add('active');
         updateLabelJp();
+        sinkronkanInputPengaturanJamKe();
         sinkronkanInputPengaturanToken();
         renderAdminPasswordDisplay();
     }
@@ -8823,6 +9371,39 @@ function getMapelJadwalAktifSaatIniSet() {
 function gantiHalamanLog(newPage) {
     pageLogAktif = newPage;
     renderTabelSiswaLogin();
+}
+
+let activeMonitoringSubTab = 'log';
+
+function switchMonitoringSubTab(subName) {
+    activeMonitoringSubTab = subName === 'sesion' ? 'sesion' : 'log';
+    const btnLog = document.getElementById('btnSubTabLogCBT');
+    const btnSes = document.getElementById('btnSubTabSesionCBT');
+    const viewLog = document.getElementById('subViewLogCBT');
+    const viewSes = document.getElementById('subViewSesionCBT');
+
+    if (activeMonitoringSubTab === 'sesion') {
+        btnLog?.classList.remove('active');
+        btnSes?.classList.add('active');
+        if (viewLog) viewLog.style.display = 'none';
+        if (viewSes) viewSes.style.display = 'block';
+        renderTabelSesiAktif();
+        fetchSesiFromGAS(true, true).catch(() => {});
+    } else {
+        btnSes?.classList.remove('active');
+        btnLog?.classList.add('active');
+        if (viewSes) viewSes.style.display = 'none';
+        if (viewLog) viewLog.style.display = 'block';
+        renderTabelSiswaLogin();
+    }
+}
+
+function cepatFilterMonitoringAktif(statusVal) {
+    if (activeMonitoringSubTab === 'sesion') {
+        cepatFilterSesi(statusVal);
+    } else {
+        cepatFilterLog(statusVal);
+    }
 }
 
 function cepatFilterLog(statusVal) {
@@ -8948,10 +9529,12 @@ function renderTabelSiswaLogin() {
     const elUjian = document.getElementById("rtCountSedangUjian");
     const elCurang = document.getElementById("rtCountCurangTerkunci");
     const elSelesai = document.getElementById("rtCountSelesai");
-    if (elAll) elAll.innerText = String(totalAktifMapel);
-    if (elUjian) elUjian.innerText = String(countSedang);
-    if (elCurang) elCurang.innerText = String(countCurang);
-    if (elSelesai) elSelesai.innerText = String(countSelesai);
+    if (activeMonitoringSubTab === 'log') {
+        if (elAll) elAll.innerText = String(totalAktifMapel);
+        if (elUjian) elUjian.innerText = String(countSedang);
+        if (elCurang) elCurang.innerText = String(countCurang);
+        if (elSelesai) elSelesai.innerText = String(countSelesai);
+    }
 
     if(indexed.length === 0) {
         const msg = selMapelVal === "__AKTIF__"
@@ -9357,18 +9940,23 @@ async function tandaiLogSelesaiManual(origIndex) {
 function prefetchBackgroundDataOnce() {
     if (isPreFetchingDb) return;
     isPreFetchingDb = true;
+    const jitter = 600 + Math.floor(Math.random() * 1400);
     setTimeout(async () => {
         try {
             await fetchCbtDatabase(false, false);
             await fetchTokenDariDrive(true);
-            await fetchSesiFromGAS(true);
-            await fetchLogLoginFromGAS();
+            await prosesPendingSesiTertunda();
+            // Hanya tarik log/sesi penuh jika berada di panel Admin (agar 2000+ siswa tidak membebani GAS)
+            if (localStorage.getItem("isAdminLoggedIn") === "true") {
+                await fetchSesiFromGAS(true, false);
+                await fetchLogLoginFromGAS(false);
+            }
         } catch (e) {
             console.warn("Prefetch latar belakang tertunda:", e.message);
         } finally {
             isPreFetchingDb = false;
         }
-    }, 800);
+    }, jitter);
 }
 
 
@@ -9376,12 +9964,18 @@ setInterval(() => {
     const isAdminVisible = document.getElementById('viewPanelAdmin')?.classList.contains('active');
     const isMonVisible = document.getElementById('adminTabMonitoring')?.classList.contains('active');
     if (isAdminVisible && isMonVisible && document.visibilityState === "visible") {
-        fetchLogLoginFromGAS(false).catch(() => {});
-        if (!isFetchingSesiGas) {
-            fetchSesiFromGAS(true).catch(() => {});
+        if (activeMonitoringSubTab === 'sesion') {
+            if (!isFetchingSesiGas) {
+                fetchSesiFromGAS(true, true).catch(() => {});
+            }
+        } else {
+            fetchLogLoginFromGAS(false).catch(() => {});
+            if (!isFetchingSesiGas) {
+                fetchSesiFromGAS(true, false).catch(() => {});
+            }
         }
     }
-}, 15000);
+}, 5000);
 
 window.onload = async function() {
     try {
@@ -9413,6 +10007,16 @@ window.onload = async function() {
                 nama: savedSession.nama || savedSession.username,
                 kelas: savedSession.kelas || ""
             };
+        // Pastikan sesi siswa yang sudah login otomatis tercatat di GAS (Sesion CBT)
+        setSesiToGAS({
+            username: matchedStudent.username,
+            deviceId: savedSession.deviceId || getOrCreateDeviceId(),
+            status: "Login Aktif",
+            nama: matchedStudent.nama,
+            kelas: matchedStudent.kelas,
+            mapel: "-",
+            updatedAt: getLocalIsoNow()
+        }).catch(() => {});
         await tampilkanHalamanPilihUjianSiswa(matchedStudent, true);
         prefetchBackgroundDataOnce();
         return;
