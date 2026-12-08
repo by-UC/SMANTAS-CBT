@@ -1372,6 +1372,11 @@
             background: #fd7e14; color: #ffffff; font-weight: bold;
         }
         .btn-reset-perangkat:hover { background: #e36a08; }
+        .btn-hapus-log-satuan {
+            width: auto; padding: 1.5px 5px; font-size: 9.5px; line-height: 1.1; border-radius: 3px;
+            background: #dc3545; color: #ffffff; font-weight: bold;
+        }
+        .btn-hapus-log-satuan:hover { background: #c82333; }
         .exam-strike-badge {
             background: #dc3545; color: #ffffff; padding: 2px 8px; border-radius: 4px;
             font-size: 11px; font-weight: bold; white-space: nowrap;
@@ -1883,7 +1888,7 @@
                                 <th>Mata Pelajaran</th>
                                 <th>Status</th>
                                 <th>Nilai (Kol F)</th>
-                                <th style="width: 225px;">Aksi (Reset Mapel / Perangkat)</th>
+                                <th style="width: 285px;">Aksi (Reset Mapel / Perangkat / Log)</th>
                             </tr>
                         </thead>
                         <tbody id="tbodySiswaLogin">
@@ -2258,7 +2263,7 @@
 // ================= KONFIGURASI SISTEM & ENDPOINT =================
 const CBT_GIST_RAW_URL = "https://gist.githubusercontent.com/by-UC/50cfbd273416be193afd98b4af08fb58/raw/db_cbt.json";
 const CBT_GIST_ID = "50cfbd273416be193afd98b4af08fb58";
-const GAS_URL = "https://script.google.com/macros/s/AKfycbwvEXu0xBD5-HFE-OflxL8VytjnLWwP5bfWT6jNdkCeG-fCg_VX1-k_RDPWhGRbXi1N/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbx6eH5cWhrRsUrd_ej8VL8CyrJcF05EnZC4ms9zBL9iBjhlubfh-MW2J5kWp5jQv5sj/exec";
 const t1 = "ghp_5Ofh9x64itKcWGL1PDIk0";
 const t2 = "V2eEWYvRV0AFFLJ";
 const GIST_TOKEN = t1 + t2;
@@ -7057,6 +7062,7 @@ function renderTabelSiswaLogin() {
                     <div class="reset-aksi-group">
                         <button type="button" class="btn-reset-mapel" onclick="resetMapelDariEncoded('${encUname}','${encNama}','${encKelas}','${encMapel}')">Reset Mapel</button>
                         <button type="button" class="btn-reset-perangkat" onclick="resetPerangkatDariEncoded('${encUname}','${encNama}','${encKelas}','${encMapel}')">Reset Perangkat</button>
+                        <button type="button" class="btn-hapus-log-satuan" onclick="hapusLogSatuanDariEncoded('${encUname}','${encNama}','${encKelas}','${encMapel}','${encodeURIComponent(getLogRawTimestampStr(row))}')">Hapus Log</button>
                     </div>
                 </td>
             </tr>
@@ -7077,6 +7083,73 @@ function resetMapelDariEncoded(encUname, encNama, encKelas, encMapel) {
 
 function resetPerangkatDariEncoded(encUname, encNama, encKelas, encMapel) {
     resetPerangkatSiswa(decodeURIComponent(encUname), decodeURIComponent(encNama), decodeURIComponent(encKelas), decodeURIComponent(encMapel), false);
+}
+
+function hapusLogSatuanDariEncoded(encUname, encNama, encKelas, encMapel, encTs) {
+    hapusLogSatuanSiswa(
+        decodeURIComponent(encUname),
+        decodeURIComponent(encNama),
+        decodeURIComponent(encKelas),
+        decodeURIComponent(encMapel),
+        decodeURIComponent(encTs)
+    );
+}
+
+async function hapusLogSatuanSiswa(username, nama, kelas, mapel, timestamp) {
+    const labelMapel = mapel && mapel !== "-" ? mapel : "Tanpa Mapel";
+    if (!confirm(`Hapus baris log hasil ujian untuk ${nama || username} (${kelas || "-"}) pada mapel "${labelMapel}"?`)) return;
+
+    showLoading("Menghapus baris log hasil ujian...");
+    try {
+        await kirimPayloadGasDenganRetry({
+            action: "deleteLogEntry",
+            sheetName: LOG_LOGIN_SHEET_NAME,
+            username: username || "",
+            nis: username || "",
+            nama: nama || "",
+            kelas: kelas || "",
+            mapel: mapel || "",
+            timestamp: timestamp && timestamp !== "-" ? timestamp : ""
+        }, 2);
+
+        const uNorm = normStr(username || cariUsernameDariNamaKelas(nama, kelas) || "");
+        const nNorm = normStr(nama || "");
+        const kNorm = normStr(kelas || "");
+        const mNorm = normStr(mapel || "");
+        const tsTarget = String(timestamp || "").trim();
+
+        logSiswaLogin = getLogsBersih().filter(r => {
+            const rUname = normStr(r.username || r.nis || "");
+            const rNama = normStr(r.nama || "");
+            const rKelas = normStr(r.kelas || "");
+            const rMapel = normStr(r.mapel || "");
+            const rTs = getLogRawTimestampStr(r);
+
+            const matchSiswa = (uNorm && rUname === uNorm) || (nNorm && rNama === nNorm && (!kNorm || rKelas === kNorm));
+            const matchMapel = rMapel === mNorm;
+            const matchTs = !tsTarget || tsTarget === "-" || rTs === tsTarget;
+
+            return !(matchSiswa && matchMapel && matchTs);
+        });
+
+        if (uNorm) {
+            bukaKunciMapelLokal(username, mapel);
+            const cached = bacaCacheHasilSiswaLokal(username);
+            if (cached && Array.isArray(cached.data)) {
+                const sisaCache = cached.data.filter(item => normStr(item.mapel) !== mNorm);
+                simpanCacheHasilSiswaLokal(username, sisaCache);
+            }
+        }
+
+        perbaruiOpsiFilterMapelLog();
+        renderTabelSiswaLogin();
+        updateGasRealtimeGauge();
+        hideLoading();
+        alert(`Log hasil ujian ${nama || username} (${labelMapel}) berhasil dihapus.`);
+    } catch (e) {
+        hideLoading();
+        alert("Gagal menghapus log hasil ujian: " + e.message);
+    }
 }
 
 // ================= JALAN UJIAN SISWA, ANTI-CURANG & TOMBOL SELESAI FAST-SUBMIT =================
