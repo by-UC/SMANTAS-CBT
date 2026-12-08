@@ -1860,7 +1860,7 @@
                     <div style="display: flex; gap: 3px; align-items: center; flex-wrap: wrap;">
                         <select id="filterMapelLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 155px; padding: 2.5px 6px; font-size: 10.5px;">
                             <option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>
-                            <option value="__SEMUA__">Semua Mapel</option>
+                            <option value="">Semua Mapel</option>
                         </select>
                         <select id="filterStatusLog" onchange="pageLogAktif=1; renderTabelSiswaLogin()" style="width: auto; min-width: 115px; padding: 2.5px 6px; font-size: 10.5px;">
                             <option value="">Semua Status</option>
@@ -6936,17 +6936,30 @@ async function exportHasilKelasKeExcel(encMapel, encKelas) {
 function perbaruiOpsiFilterMapelLog() {
     const sel = document.getElementById('filterMapelLog');
     if (!sel) return;
-    const prevVal = sel.value || "__AKTIF__";
-    const mapelSet = new Set(daftarMapel);
-    getLogsBersih().forEach(r => { if (r.mapel) mapelSet.add(String(r.mapel).trim()); });
-    const sortedMapel = Array.from(mapelSet).filter(Boolean).sort();
+    const prevVal = sel.value;
 
-    sel.innerHTML = `
-        <option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>
-        <option value="__SEMUA__">Semua Mapel</option>
-        ${sortedMapel.map(m => `<option value="${m}">${m}</option>`).join("")}
-    `;
-    sel.value = prevVal;
+    const mapelSet = new Set(daftarMapel || []);
+    (daftarJadwalUjian || []).forEach(j => {
+        if (j && j.mapel) mapelSet.add(String(j.mapel).trim());
+    });
+    getLogsBersih().forEach(r => {
+        if (r && r.mapel && String(r.mapel).trim() !== "-") {
+            mapelSet.add(String(r.mapel).trim());
+        }
+    });
+
+    const sortedMapel = Array.from(mapelSet).filter(Boolean).sort((a, b) => a.localeCompare(b, 'id'));
+    sel.innerHTML =
+        `<option value="__AKTIF__">Mapel Aktif (Jadwal Sekarang)</option>` +
+        `<option value="">Semua Mapel</option>` +
+        sortedMapel.map(m => `<option value="${m}">${m}</option>`).join("");
+
+    const validValues = ["__AKTIF__", "", ...sortedMapel];
+    if (prevVal && validValues.includes(prevVal)) {
+        sel.value = prevVal;
+    } else {
+        sel.value = "__AKTIF__";
+    }
 }
 
 function resetFilterLog() {
@@ -6965,7 +6978,7 @@ function cepatFilterLog(statusKey) {
 }
 
 function getFilteredLogRows() {
-    const mapelFilter = document.getElementById('filterMapelLog')?.value || "__AKTIF__";
+    const mapelFilter = (document.getElementById('filterMapelLog')?.value || "__AKTIF__");
     const statusFilter = (document.getElementById('filterStatusLog')?.value || "").trim().toLowerCase();
     const searchKeyword = (document.getElementById('inputCariNamaLog')?.value || "").trim().toLowerCase();
 
@@ -6999,8 +7012,8 @@ function getFilteredLogRows() {
         .filter(row => {
             const mNorm = normStr(row.mapel);
             if (mapelFilter === "__AKTIF__") {
-                if (activeMapelSet.size > 0 && mNorm && mNorm !== "-" && !activeMapelSet.has(mNorm)) return false;
-            } else if (mapelFilter !== "__SEMUA__") {
+                if (!mNorm || mNorm === "-" || !activeMapelSet.has(mNorm)) return false;
+            } else if (mapelFilter !== "") {
                 if (mNorm !== normStr(mapelFilter)) return false;
             }
 
