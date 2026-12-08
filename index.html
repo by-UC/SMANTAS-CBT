@@ -2263,7 +2263,7 @@
 // ================= KONFIGURASI SISTEM & ENDPOINT =================
 const CBT_GIST_RAW_URL = "https://gist.githubusercontent.com/by-UC/50cfbd273416be193afd98b4af08fb58/raw/db_cbt.json";
 const CBT_GIST_ID = "50cfbd273416be193afd98b4af08fb58";
-const GAS_URL = "https://script.google.com/macros/s/AKfycbx6eH5cWhrRsUrd_ej8VL8CyrJcF05EnZC4ms9zBL9iBjhlubfh-MW2J5kWp5jQv5sj/exec";
+const GAS_URL = "https://script.google.com/macros/s/AKfycbweO4yK0G7ICGRfuZYt4u6Beli5Ljs5PCcQORlmQl9FsvJL2ve-t3aJcAwtEGB0xGSH/exec";
 const t1 = "ghp_5Ofh9x64itKcWGL1PDIk0";
 const t2 = "V2eEWYvRV0AFFLJ";
 const GIST_TOKEN = t1 + t2;
@@ -4566,7 +4566,8 @@ async function saveCbtDatabaseToGist() {
         if (!pengaturanCbt.adminPasswordEnc) {
             syncEncryptedAdminPasswordStorage(getAdminPasswordPlain());
         }
-        delete pengaturanCbt.adminPasswordPlain;
+        const safePengaturan = { ...pengaturanCbt };
+        delete safePengaturan.adminPasswordPlain;
 
         const payloadData = {
             db_kelas: daftarKelas,
@@ -4574,7 +4575,7 @@ async function saveCbtDatabaseToGist() {
             db_siswa: databaseSiswa,
             db_mapel_gists: mapelGistRegistry,
             db_jadwal: daftarJadwalUjian,
-            db_pengaturan: pengaturanCbt
+            db_pengaturan: safePengaturan
         };
 
         await axios.patch(`https://api.github.com/gists/${CBT_GIST_ID}`, {
@@ -4701,6 +4702,16 @@ async function flushAntreanSubmitTertunda() {
 let inFlightFetchSesiPromise = null;
 let inFlightFetchLogPromise = null;
 
+async function cekKoneksiGasEndpoint(timeoutMs = 7000) {
+    try {
+        const res = await axios.get(`${GAS_URL}?action=gasCheck&t=${Date.now()}`, { timeout: timeoutMs });
+        const ok = Boolean(res && res.data && (res.data.status === "success" || res.data.ok === true));
+        return { ok, message: res?.data?.message || (ok ? "Online" : "Respons tidak valid") };
+    } catch (e) {
+        return { ok: false, message: e.message || "Gagal terhubung ke GAS" };
+    }
+}
+
 async function fetchSesiFromGAS(forceRefresh = false) {
     if (!forceRefresh && inFlightFetchSesiPromise) return inFlightFetchSesiPromise;
     inFlightFetchSesiPromise = antrekanRequestGasSiswa(async () => {
@@ -4745,9 +4756,18 @@ async function fetchLogLoginFromGAS(showLoader = false) {
                 perbaruiOpsiFilterMapelLog();
                 renderTabelSiswaLogin();
                 updateGasRealtimeGauge();
+            } else {
+                const health = await cekKoneksiGasEndpoint(5000);
+                if (!health.ok && showLoader) {
+                    alert("Peringatan GAS Check: " + health.message);
+                }
             }
         } catch (e) {
             console.error("Gagal membaca Log Login dari GAS:", e);
+            if (showLoader) {
+                const health = await cekKoneksiGasEndpoint(5000);
+                alert("Gagal memuat Log Login (GAS Check: " + (health.ok ? "Online" : health.message) + ")");
+            }
         } finally {
             if (showLoader) hideLoading();
             inFlightFetchLogPromise = null;
@@ -6985,11 +7005,14 @@ function getFilteredLogRows() {
             }
 
             const stLow = String(row.status || "").toLowerCase();
+            const adaNilai = row.nilai !== undefined && row.nilai !== null && String(row.nilai).trim() !== "" && String(row.nilai).trim() !== "-";
+            const isSelesaiEfektif = stLow.includes("selesai") || (adaNilai && !stLow.includes("curang"));
+
             if (statusFilter) {
                 if (statusFilter === "curang" && !stLow.includes("curang")) return false;
                 if (statusFilter === "reset" && !stLow.includes("reset") && !stLow.includes("direset")) return false;
-                if (statusFilter === "sedang_ujian" && !stLow.includes("sedang ujian")) return false;
-                if (statusFilter === "selesai" && !stLow.includes("selesai")) return false;
+                if (statusFilter === "sedang_ujian" && (!stLow.includes("sedang ujian") || isSelesaiEfektif)) return false;
+                if (statusFilter === "selesai" && !isSelesaiEfektif) return false;
             }
 
             if (searchKeyword) {
@@ -7013,8 +7036,10 @@ function renderTabelSiswaLogin() {
 
     allRows.forEach(r => {
         const stLow = String(r.status || "").toLowerCase();
-        if (stLow.includes("sedang ujian")) countSedang++;
-        if (stLow.includes("selesai")) countSelesai++;
+        const adaNilai = r.nilai !== undefined && r.nilai !== null && String(r.nilai).trim() !== "" && String(r.nilai).trim() !== "-";
+        const isSelesaiEfektif = stLow.includes("selesai") || (adaNilai && !stLow.includes("curang"));
+        if (stLow.includes("sedang ujian") && !isSelesaiEfektif) countSedang++;
+        if (isSelesaiEfektif) countSelesai++;
         if (stLow.includes("curang") || cekStatusTerkunci(r.status)) countCurangTerkunci++;
     });
 
@@ -7745,6 +7770,15 @@ function hideLoading() {
     updateGasRealtimeGauge();
     mulaiCountdownResetKuotaGist();
     sinkronkanHeaderAdmin();
+
+    // Cek kesehatan endpoint GAS secara ringan saat inisialisasi
+    cekKoneksiGasEndpoint(6000).then(health => {
+        const badgeEl = document.getElementById('gasRealtimeBadge');
+        if (badgeEl && !health.ok && badgeEl.className === 'rt-badge-aman') {
+            badgeEl.className = 'rt-badge-warn';
+            badgeEl.innerText = 'Cek GAS';
+        }
+    }).catch(() => {});
 
     // Flush antrean submit tertunda bila ada
     flushAntreanSubmitTertunda().catch(() => {});
